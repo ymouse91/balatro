@@ -1,0 +1,2394 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0e0c17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Poker Joker</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;600;700&display=swap');
+    :root{
+      --bg:#0e0c17;
+      --panel:#18152a;
+      --panel2:#211d35;
+      --panel3:#2a2542;
+      --text:#f0eaff;
+      --muted:#9b93bc;
+      --accent:#ffd166;
+      --accentDark:#c49a00;
+      --good:#6ee880;
+      --bad:#ff6b87;
+      --sel:#5ce8ff;
+      --card:#f9f4eb;
+      --cardText:#120f1e;
+      --red:#c8234a;
+      --chips:#4fc3f7;
+      --mult:#ff8fab;
+      --xmult:#ff6b35;
+      --money:#a8e063;
+      --safeTop:env(safe-area-inset-top);
+      --safeBottom:env(safe-area-inset-bottom);
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+    html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'DM Sans',system-ui,sans-serif;user-select:none}
+    body{
+      min-height:100svh;
+      background:
+        radial-gradient(ellipse at 15% 0%, #2d1f4a 0, transparent 40%),
+        radial-gradient(ellipse at 88% 12%, #1a3050 0, transparent 35%),
+        radial-gradient(ellipse at 50% 100%, #1e1530 0, transparent 50%),
+        var(--bg);
+      padding:calc(6px + var(--safeTop)) 8px calc(6px + var(--safeBottom));
+      display:flex;justify-content:center;
+    }
+    #app{
+      width:min(1020px,100%);
+      height:calc(100svh - 12px - var(--safeTop) - var(--safeBottom));
+      display:grid;
+      grid-template-rows:auto auto 1fr auto auto;
+      gap:7px;
+    }
+
+
+    #deckStat{
+      cursor:pointer;
+      transition:transform .12s, box-shadow .12s, border-color .12s;
+    }
+    #deckStat:hover{
+      transform:translateY(-1px);
+      border-color:rgba(255,209,102,.35);
+      box-shadow:0 4px 12px rgba(0,0,0,.25);
+    }
+
+    /* HEADER */
+    header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    h1{font-family:'Syne',sans-serif;font-size:clamp(18px,3.5vw,30px);letter-spacing:.5px;
+       background:linear-gradient(135deg,#ffd166,#ff9f7a);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .topBtns{display:flex;gap:6px}
+
+    /* BUTTONS */
+    button{
+      border:0;border-radius:10px;font-family:'DM Sans',sans-serif;
+      font-weight:700;padding:9px 13px;font-size:14px;cursor:pointer;
+      box-shadow:0 3px 0 rgba(0,0,0,.35);transition:transform .1s,box-shadow .1s;
+    }
+    button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+    button:disabled{opacity:.38;filter:grayscale(.5);pointer-events:none}
+    .btn-primary{background:var(--accent);color:#1a0d00}
+    .btn-secondary{background:#ded6f3;color:#1d172a}
+    .btn-danger{background:#ff9aa8;color:#31000a}
+    .btn-green{background:#6ee880;color:#061509}
+    .btn-chips{background:var(--chips);color:#04141c}
+    .btn-planet{background:#a8c8ff;color:#060e1f}
+
+    /* STATS BAR */
+    .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+    .stat{
+      background:rgba(24,21,42,.9);border:1px solid rgba(255,255,255,.07);
+      border-radius:12px;padding:7px 6px;text-align:center;min-width:0;
+    }
+    .stat b{display:block;font-family:'Syne',sans-serif;font-size:clamp(16px,3.5vw,26px);line-height:1}
+    .stat span{display:block;color:var(--muted);font-size:11px;margin-top:2px;white-space:nowrap}
+    .stat.highlight{border-color:rgba(255,209,102,.3);background:rgba(255,209,102,.07)}
+
+    /* BLIND INDICATOR */
+    .blind-bar{
+      display:flex;align-items:center;gap:8px;
+      background:rgba(24,21,42,.85);border:1px solid rgba(255,255,255,.07);
+      border-radius:12px;padding:7px 12px;
+    }
+    .blind-steps{display:flex;gap:5px;flex:1}
+    .blind-step{
+      flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.1);
+      transition:background .3s;
+    }
+    .blind-step.done{background:var(--good)}
+    .blind-step.active.small{background:var(--sel)}
+    .blind-step.active.big{background:var(--accent)}
+    .blind-step.active.boss{background:var(--bad)}
+    .blind-label{font-weight:700;font-size:13px;white-space:nowrap}
+    .boss-effect{font-size:12px;color:var(--bad);font-weight:600}
+
+    /* MAIN AREA */
+    main{min-height:0;display:grid;grid-template-columns:1fr 230px;gap:7px}
+
+    /* CARD TABLE */
+    .table{
+      min-height:0;background:rgba(24,21,42,.7);
+      border:1px solid rgba(255,255,255,.07);border-radius:16px;
+      padding:10px;display:grid;grid-template-rows:auto 1fr auto;gap:8px;
+    }
+    .msg{
+      min-height:30px;font-weight:600;font-size:14px;
+      display:flex;align-items:center;justify-content:center;
+      text-align:center;color:var(--muted);gap:8px;flex-wrap:wrap;
+    }
+    .msg .hand-name{color:var(--accent);font-family:'Syne',sans-serif;font-size:16px}
+    .msg .score-preview{color:var(--good)}
+
+
+    .hand-name.levelled{
+      color:var(--accent);
+      text-shadow:0 0 8px rgba(255,209,102,.55);
+    }
+    .level-note{
+      color:#a8c8ff;
+      font-weight:800;
+      margin-left:6px;
+    }
+
+    /* CARDS */
+    .cards{
+      display:flex;align-items:center;justify-content:center;
+      gap:6px;flex-wrap:wrap;align-content:center;min-height:0;
+    }
+    .card{
+      width:clamp(52px,9.5vw,86px);
+      height:clamp(74px,13.5vw,122px);
+      border-radius:10px;background:var(--card);color:var(--cardText);
+      box-shadow:0 6px 14px rgba(0,0,0,.32);border:2.5px solid transparent;
+      position:relative;display:flex;align-items:center;justify-content:center;
+      font-weight:900;font-size:clamp(22px,4.5vw,36px);
+      transition:transform .15s,border-color .15s,box-shadow .15s;
+      cursor:pointer;
+    }
+    .card:hover{transform:translateY(-4px)}
+    .card.selected{border-color:var(--sel);transform:translateY(-12px);box-shadow:0 12px 24px rgba(92,232,255,.25)}
+    .card.scoring{animation:scoreFlash .5s ease-out}
+    .card.debuffed{opacity:.4;filter:grayscale(.7)}
+    @keyframes scoreFlash{0%{background:#fff5cc}100%{background:var(--card)}}
+    .card .corner{
+      position:absolute;top:5px;left:6px;
+      font-size:clamp(12px,2.4vw,18px);line-height:.9;text-align:center;
+    }
+    .card .corner.bot{top:auto;left:auto;right:6px;bottom:5px;transform:rotate(180deg)}
+    .red{color:var(--red)}
+    .card.enhanced-steel{background:#d4e8f0;border-color:#7ab8d4}
+    .card.enhanced-gold{background:#fff3c4;border-color:#d4a800}
+    .card.enhanced-stone{background:#d0cfc8;border-color:#888}
+    .card.enhanced-bonus{box-shadow:0 6px 14px rgba(110,232,128,.3)}
+    .card.enhanced-mult{box-shadow:0 6px 14px rgba(255,107,135,.3)}
+    .card.enhanced-glass{background:#eef7ff;border-color:#9fd9ff;box-shadow:0 6px 14px rgba(159,217,255,.28)}
+    .card.enhanced-lucky{background:#fff7d7;border-color:#ffd166;box-shadow:0 6px 14px rgba(255,209,102,.28)}
+
+
+    .deck-tools{
+      display:flex;
+      gap:7px;
+      flex-wrap:wrap;
+      align-items:center;
+      margin-top:7px;
+      justify-content:center;
+    }
+    .deck-tools button{
+      font-size:12px;
+      padding:7px 9px;
+      border-radius:9px;
+    }
+    .deck-hint{
+      font-size:11px;
+      color:var(--muted);
+      text-align:center;
+      margin-top:4px;
+    }
+
+    /* CONTROLS */
+    .controls{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+
+    /* SIDE PANEL */
+    .side{
+      min-height:0;background:rgba(24,21,42,.8);
+      border:1px solid rgba(255,255,255,.07);border-radius:16px;
+      padding:10px;display:flex;flex-direction:column;gap:8px;overflow:hidden;
+    }
+    .side h2{font-family:'Syne',sans-serif;font-size:15px;color:var(--muted)}
+    .jokers{display:flex;flex-direction:column;gap:6px;overflow-y:auto;flex:1}
+
+    .joker{
+      border-radius:11px;
+      padding:8px 44px 8px 38px;
+      font-weight:800;
+      font-size:13px;
+      box-shadow:0 3px 8px rgba(0,0,0,.25);
+      position:relative;
+      color:#171322;
+      text-shadow:none;
+      min-height:54px;
+    }
+    .joker.type-add{background:linear-gradient(135deg,#fff1a8,#ffc8e0);color:#171322}
+    .joker.type-xmult{background:linear-gradient(135deg,#b9491f,#ff6b35);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+    .joker.type-chips{background:linear-gradient(135deg,#bff0ff,#5ce8ff);color:#06151d}
+    .joker.type-special{background:linear-gradient(135deg,#ead0ff,#a8c8ff);color:#171322}
+    .joker small{
+      display:block;
+      font-weight:700;
+      font-size:11px;
+      margin-top:3px;
+      line-height:1.25;
+      color:rgba(0,0,0,.72);
+      opacity:1;
+    }
+    .joker.type-xmult small{color:rgba(255,255,255,.88)}
+    .joker .joker-icon{
+      position:absolute;
+      left:9px;
+      top:50%;
+      transform:translateY(-50%);
+      width:22px;
+      height:22px;
+      border-radius:50%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-family:'Syne',sans-serif;
+      font-size:14px;
+      font-weight:800;
+      background:rgba(255,255,255,.58);
+      color:#171322;
+      box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);
+    }
+    .joker.type-xmult .joker-icon{background:rgba(0,0,0,.25);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+    .joker .sell-btn{
+      position:absolute;
+      top:5px;
+      right:5px;
+      background:rgba(255,255,255,.55);
+      color:#171322;
+      padding:3px 7px;
+      border-radius:7px;
+      font-size:10px;
+      font-weight:800;
+      box-shadow:none;
+    }
+    .joker.type-xmult .sell-btn{background:rgba(0,0,0,.28);color:#fff}
+    .joker .move-btns{
+      position:absolute;
+      bottom:5px;
+      right:5px;
+      display:flex;
+      gap:3px;
+    }
+    .joker .move-btn{
+      background:rgba(255,255,255,.38);
+      color:#171322;
+      padding:2px 7px;
+      border-radius:6px;
+      font-size:12px;
+      font-weight:900;
+      box-shadow:none;
+      line-height:1;
+    }
+    .joker .move-btn:disabled{opacity:.2;pointer-events:none}
+    .joker.type-xmult .move-btn{background:rgba(0,0,0,.22);color:#fff}
+
+
+    .joker-order{
+      position:absolute;
+      left:7px;
+      top:5px;
+      min-width:18px;
+      height:18px;
+      padding:0 4px;
+      border-radius:999px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-family:'Syne',sans-serif;
+      font-size:10px;
+      font-weight:900;
+      background:rgba(0,0,0,.18);
+      color:#171322;
+      box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);
+    }
+    .joker.type-xmult .joker-order{background:rgba(255,255,255,.22);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.24)}
+    .deck-card.duplicate{
+      border-color:rgba(255,209,102,.45);
+      background:rgba(255,209,102,.10);
+    }
+    .deck-card .dupe-count{
+      color:var(--accent);
+      font-weight:900;
+      margin-left:auto;
+      padding-left:5px;
+    }
+
+    /* HAND LEVELS */
+    .hand-levels{display:flex;flex-direction:column;gap:3px;overflow-y:auto;max-height:110px}
+    .hand-level{
+      display:flex;justify-content:space-between;align-items:center;
+      font-size:11px;padding:3px 6px;border-radius:6px;
+      background:rgba(255,255,255,.04);
+    }
+    .hand-level .hl-name{color:var(--muted)}
+    .hand-level .hl-val{font-weight:700;font-size:12px}
+    .hand-level.leveled{background:rgba(168,200,255,.08);border-left:2px solid #a8c8ff}
+
+
+    .shop-actions{
+      display:flex;
+      gap:7px;
+      margin-top:8px;
+      align-items:center;
+      justify-content:flex-end;
+      flex-wrap:wrap;
+    }
+    .shop-area.locked{
+      opacity:.55;
+    }
+    .phase-badge{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:3px 8px;
+      border-radius:999px;
+      background:rgba(255,209,102,.12);
+      color:var(--accent);
+      font-weight:800;
+      font-size:11px;
+      letter-spacing:.4px;
+    }
+    .shop-phase-note{
+      color:var(--muted);
+      font-size:12px;
+      margin-top:5px;
+    }
+
+    /* SHOP */
+    .shop-area{
+      background:rgba(33,29,53,.9);border:1px solid rgba(255,255,255,.08);
+      border-radius:14px;padding:10px;
+    }
+    .shop-title{font-family:'Syne',sans-serif;font-size:13px;color:var(--muted);margin-bottom:7px;
+      display:flex;justify-content:space-between;align-items:center}
+    .shop-items{display:flex;gap:7px;flex-wrap:wrap}
+    .shop-item{
+      background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+      border-radius:10px;padding:8px;flex:1;min-width:120px;
+      display:flex;flex-direction:column;gap:5px;
+    }
+    .shop-item .item-name{font-weight:700;font-size:13px}
+    .shop-item .item-desc{font-size:11px;color:var(--muted);line-height:1.3}
+    .shop-item .item-type{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+    .item-type.joker{color:var(--accent)}
+    .item-type.planet{color:#a8c8ff}
+    .item-type.tarot{color:#d4a8ff}
+
+    /* SCORE ANIMATION */
+    .score-pop{
+      position:fixed;pointer-events:none;font-family:'Syne',sans-serif;
+      font-weight:800;font-size:clamp(18px,4vw,28px);
+      animation:scorePop .8s ease-out forwards;z-index:1000;
+    }
+    @keyframes scorePop{
+      0%{opacity:1;transform:translateY(0) scale(1)}
+      60%{opacity:1;transform:translateY(-40px) scale(1.15)}
+      100%{opacity:0;transform:translateY(-80px) scale(.9)}
+    }
+
+
+    .deck-summary{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:8px;
+      margin:10px 0;
+    }
+    .deck-summary .box{
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:10px;
+      padding:8px;
+      font-size:13px;
+    }
+    .deck-summary b{color:var(--accent)}
+    .deck-list{
+      max-height:min(52vh,420px);
+      overflow:auto;
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(92px,1fr));
+      gap:6px;
+      margin-top:10px;
+    }
+    .deck-card{
+      background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:9px;
+      padding:6px 8px;
+      font-weight:800;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      font-size:13px;
+    }
+    .deck-card small{
+      color:var(--muted);
+      font-weight:800;
+      margin-left:6px;
+    }
+    .deck-card .red{color:var(--red)}
+    .deck-card .black{color:var(--text)}
+    .deck-actions{
+      display:flex;
+      justify-content:flex-end;
+      gap:8px;
+      margin-top:12px;
+    }
+
+
+    .deck-card.modified{
+      border-color:rgba(255,209,102,.35);
+      box-shadow:0 0 0 1px rgba(255,209,102,.08);
+    }
+    .deck-card:hover{
+      border-color:var(--accent);
+      transform:translateY(-1px);
+    }
+    #tooltip{
+      position:absolute;
+      pointer-events:none;
+      background:#10101a;
+      color:#fff;
+      padding:8px 10px;
+      border-radius:9px;
+      font-size:12px;
+      line-height:1.35;
+      border:1px solid rgba(255,255,255,.18);
+      box-shadow:0 10px 30px rgba(0,0,0,.45);
+      display:none;
+      z-index:9999;
+      max-width:230px;
+    }
+    #tooltip b{color:var(--accent)}
+    #tooltip .muted{color:var(--muted)}
+
+    /* DIALOG */
+    dialog{
+      border:0;border-radius:16px;background:#1e1a30;color:var(--text);
+      width:min(540px,92vw);padding:20px;
+      box-shadow:0 20px 70px rgba(0,0,0,.7);
+      font-family:'DM Sans',sans-serif;
+    }
+    dialog::backdrop{background:rgba(0,0,0,.6)}
+    dialog h2{font-family:'Syne',sans-serif;margin-bottom:12px;color:var(--accent)}
+    dialog p{color:var(--muted);font-size:14px;line-height:1.6;margin-bottom:8px}
+    dialog table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
+    dialog td,dialog th{padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.07);text-align:left}
+    dialog th{color:var(--muted);font-weight:600}
+
+    /* OVERLAY SCREENS */
+    .screen{
+      position:fixed;inset:0;background:rgba(10,8,20,.92);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      gap:16px;z-index:500;backdrop-filter:blur(6px);
+    }
+    .screen h2{font-family:'Syne',sans-serif;font-size:clamp(28px,6vw,48px)}
+    .screen.win h2{background:linear-gradient(135deg,#ffd166,#ff9f7a);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .screen.lose h2{color:var(--bad)}
+    .screen p{color:var(--muted);text-align:center;max-width:340px;line-height:1.6}
+    .screen .big-stat{font-family:'Syne',sans-serif;font-size:clamp(18px,4vw,32px);color:var(--good)}
+
+    /* RESPONSIVE */
+    @media(max-width:700px){
+      #app{grid-template-rows:auto auto 1fr auto auto}
+      main{grid-template-columns:1fr;grid-template-rows:1fr auto}
+      .side{display:none}
+      .stats{grid-template-columns:repeat(3,1fr)}
+      .stats .stat:nth-child(4),.stats .stat:nth-child(5),.stats .stat:nth-child(6){display:none}
+    }
+    @media(max-height:640px){
+      .card{width:52px;height:74px;font-size:22px}
+      .stat{padding:5px 4px}
+      button{padding:7px 10px;font-size:13px}
+    }
+
+    /* CHIPS/MULT DISPLAY */
+    .score-display{
+      display:flex;gap:8px;align-items:center;justify-content:center;
+      font-family:'Syne',sans-serif;font-size:clamp(13px,2.5vw,18px);
+    }
+    .chips-box{background:rgba(79,195,247,.15);border:1px solid rgba(79,195,247,.3);
+      border-radius:8px;padding:4px 10px;color:var(--chips)}
+    .mult-box{background:rgba(255,143,171,.15);border:1px solid rgba(255,143,171,.3);
+      border-radius:8px;padding:4px 10px;color:var(--mult)}
+    .eq{color:var(--muted)}
+    .total-box{color:var(--good);font-weight:800}
+  </style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>♠ Poker Joker</h1>
+    <div class="topBtns">
+      <button class="btn-secondary" id="helpBtn">Ohjeet</button>
+      <button class="btn-danger" id="newBtn">Uusi peli</button>
+    </div>
+  </header>
+
+  <section class="stats">
+    <div class="stat highlight"><b id="score">0</b><span>Pisteet</span></div>
+    <div class="stat"><b id="target">—</b><span>Blind</span></div>
+    <div class="stat"><b id="hands">4</b><span>Kädet</span></div>
+    <div class="stat"><b id="discards">3</b><span>Vaihdot</span></div>
+    <div class="stat"><b id="money">$3</b><span>Raha</span></div>
+    <div class="stat" id="deckStat" title="Näytä pakka"><b id="deckCount">52</b><span>Pakka</span></div>
+  </section>
+
+  <main>
+    <section class="table">
+      <div>
+        <div class="blind-bar" id="blindBar">
+          <div class="blind-steps" id="blindSteps">
+            <div class="blind-step" id="bs0"></div>
+            <div class="blind-step" id="bs1"></div>
+            <div class="blind-step" id="bs2"></div>
+          </div>
+          <div>
+            <div class="blind-label" id="blindLabel">—</div>
+            <div class="boss-effect" id="bossEffect"></div>
+          </div>
+        </div>
+        <div class="score-display" id="scoreDisplay" style="margin-top:6px;display:none">
+          <span class="chips-box" id="sdChips">0 chips</span>
+          <span class="eq">×</span>
+          <span class="mult-box" id="sdMult">0 mult</span>
+          <span class="eq">=</span>
+          <span class="total-box" id="sdTotal">0</span>
+        </div>
+        <div class="msg" id="msg">Valitse enintään 5 korttia ja pelaa pokerikäsi.</div>
+      </div>
+      <div class="cards" id="cards"></div>
+      <div>
+        <div class="controls">
+          <button class="btn-primary" id="playBtn">▶ Pelaa käsi</button>
+          <button class="btn-secondary" id="discardBtn">↩ Vaihda kortit</button>
+        </div>
+        <div class="deck-tools">
+          <button class="btn-danger" id="removeCardBtn">Poista valittu $4</button>
+          <button class="btn-green" id="copyCardBtn">Kopioi valittu $5</button>
+          <button class="btn-secondary" id="editCardBtn">Muokkaa korttia…</button>
+          <button class="btn-secondary" id="undoDeckBtn" disabled>↩ Peru</button>
+        </div>
+        <div class="deck-hint">Deck editing: valitse täsmälleen yksi kortti kädestä.</div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <h2>JOKERIT <span style="color:var(--text);font-family:'Syne',sans-serif" id="jokerCount">(0/5)</span></h2>
+      <div class="jokers" id="jokers"></div>
+      <h2 style="margin-top:4px">KÄSITASOT</h2>
+      <div class="hand-levels" id="handLevels"></div>
+    </aside>
+  </main>
+
+  <section class="shop-area" id="shopArea">
+    <div class="shop-title">
+      <span>KAUPPA <span class="phase-badge" id="phaseBadge">PELIVAIHE</span></span>
+      <span style="color:var(--money);font-weight:700" id="shopMoney">$0</span>
+    </div>
+    <div class="shop-items" id="shopItems"></div>
+    <div class="shop-actions">
+      <button class="btn-secondary" id="rerollBtn">Reroll $2</button>
+      <button class="btn-primary" id="nextBlindBtn">Seuraava blind ▶</button>
+    </div>
+    <div class="shop-phase-note" id="shopPhaseNote"></div>
+  </section>
+</div>
+
+<div class="screen win" id="winScreen" style="display:none">
+  <h2>🏆 Voitto!</h2>
+  <p class="big-stat" id="winAnte">Ante 8 Boss selvitetty!</p>
+  <p id="winText">Voitit runin. Voit aloittaa uuden pelin tai jatkaa Endless-modeen.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+    <button class="btn-primary" id="continueEndlessBtn">Jatka Endless ▶</button>
+    <button class="btn-secondary" onclick="newGame()">Uusi peli</button>
+  </div>
+</div>
+<div class="screen lose" id="loseScreen" style="display:none">
+  <h2>💀 Hävisit</h2>
+  <p class="big-stat" id="loseInfo">—</p>
+  <p>Blind jäi voittamatta. Aloita alusta.</p>
+  <button class="btn-primary" onclick="newGame()">Yritä uudelleen</button>
+</div>
+
+<dialog id="help">
+  <h2>Ohjeet – Poker Joker</h2>
+  <p><b>Tavoite:</b> Selviydy anteista 1–8. Jokainen ante sisältää Small → Big → Boss Blindin.</p>
+  <p><b>Pisteet:</b> <span style="color:var(--chips)">Chips</span> × <span style="color:var(--mult)">Mult</span>. Pisteet kertyvät blindin tavoiteeseen.</p>
+  <p><b>Jokerit:</b> <span style="color:var(--accent)">+Mult</span> lisää kertojaan, <span style="color:var(--xmult)">×Mult</span> <i>kertoo</i> kertoimen (paljon voimakkaampi!), <span style="color:var(--chips)">+Chips</span> lisää pistepohjan.</p>
+  <p><b>Planeettakortit:</b> Nostavat tietyn käsityypin chips/mult-arvoja pysyvästi.</p>
+  <p><b>Tarot-kortit:</b> Muokkaavat yksittäisiä kortteja pysyvästi pakassa (Steel, Gold, Bonus, Mult, Glass, Lucky) tai muuttavat kortin maata/rankkia, kopioivat tai poistavat kortteja.</p>
+  <p><b>Deck editing:</b> Valitse täsmälleen yksi kortti kädestä. “Poista” ohentaa pakkaa pysyvästi, “Kopioi” lisää kortista pysyvän kopion pakkaan.</p>
+  <p><b>Kauppavaihe:</b> Blindin voiton jälkeen peli pysähtyy kauppaan. Voit ostaa, myydä, muokata pakkaa ja käyttää Rerollia. Jatka vasta painamalla “Seuraava blind”.</p>
+  <p><b>Boss Blind:</b> Kolmas blind jokaisessa antessa — erityinen haittaefekti!</p>
+  <p><b>Uudet build breaker -jokerit:</b> Kaikki mukaan, Kirjava Narri, Jokerimoottori, Planetaario, Teräsruuvi, Kultakuume ja muut jokerit palkitsevat erilaisia rakennelmia eivätkä ole pelkkiä perusbonuksia.</p>
+  <table>
+    <tr><th>Käsi</th><th>Chips</th><th>Mult</th></tr>
+    <tr><td>High Card</td><td>5</td><td>1</td></tr>
+    <tr><td>Pair</td><td>10</td><td>2</td></tr>
+    <tr><td>Two Pair</td><td>20</td><td>2</td></tr>
+    <tr><td>Three of a Kind</td><td>30</td><td>3</td></tr>
+    <tr><td>Straight</td><td>30</td><td>4</td></tr>
+    <tr><td>Flush</td><td>35</td><td>4</td></tr>
+    <tr><td>Full House</td><td>40</td><td>4</td></tr>
+    <tr><td>Four of a Kind</td><td>60</td><td>7</td></tr>
+    <tr><td>Straight Flush</td><td>100</td><td>8</td></tr>
+    <tr><td>Royal Flush</td><td>100</td><td>8</td></tr>
+    <tr><td>Five of a Kind</td><td>120</td><td>12</td></tr>
+    <tr><td>Flush House</td><td>140</td><td>14</td></tr>
+    <tr><td>Flush Five</td><td>160</td><td>16</td></tr>
+  </table>
+  <p style="font-size:12px;color:var(--muted)">Korttien chiparvot: 2–9 = nimellisarvo, 10/J/Q/K = 10, A = 11. Teräskortti (+0.5× mult) lasketaan jos on kädessä vaikka ei pelattaisi. Erikoiskädet syntyvät vasta, kun pakassa on deck editingin avulla useita saman rankin kortteja.</p>
+  <button class="btn-secondary" id="closeHelp">Sulje</button>
+</dialog>
+
+<dialog id="blindWinDialog">
+  <h2>Blind voitettu!</h2>
+  <p id="blindWinText">Blind saavutettu.</p>
+  <div class="deck-summary" id="blindWinSummary"></div>
+  <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end">
+    <button class="btn-primary" id="closeBlindWin">Jatka kauppaan</button>
+  </div>
+</dialog>
+
+<dialog id="deckDialog">
+  <div id="tooltip"></div>
+  <h2>Pakka</h2>
+  <div class="deck-summary" id="deckSummary"></div>
+  <div class="deck-list" id="deckList"></div>
+  <div class="deck-actions">
+    <button class="btn-secondary" id="closeDeck">Sulje</button>
+  </div>
+</dialog>
+
+<dialog id="cardEditDialog">
+  <h2>Muokkaa korttia</h2>
+  <p id="cardEditDesc" style="margin-bottom:14px;color:var(--muted);font-size:13px"></p>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:700">MAA</div>
+      <div style="display:flex;gap:6px" id="editSuitBtns"></div>
+    </div>
+    <div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:700">RANK</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap" id="editRankBtns"></div>
+    </div>
+    <div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:700">ENHANCEMENT</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap" id="editEnhBtns"></div>
+    </div>
+    <div id="cardEditCost" style="color:var(--accent);font-weight:700;font-size:13px;margin-top:4px"></div>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end">
+    <button class="btn-secondary" id="cancelCardEdit">Peruuta</button>
+    <button class="btn-primary" id="confirmCardEdit">Vahvista muutos</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+'use strict';
+
+const SUITS = [
+  {id:"S",sym:"♠",color:"black"},
+  {id:"H",sym:"♥",color:"red"},
+  {id:"D",sym:"♦",color:"red"},
+  {id:"C",sym:"♣",color:"black"}
+];
+const RANKS = [
+  {id:"2",v:2,chips:2},{id:"3",v:3,chips:3},{id:"4",v:4,chips:4},{id:"5",v:5,chips:5},
+  {id:"6",v:6,chips:6},{id:"7",v:7,chips:7},{id:"8",v:8,chips:8},{id:"9",v:9,chips:9},
+  {id:"10",v:10,chips:10},{id:"J",v:11,chips:10},{id:"Q",v:12,chips:10},
+  {id:"K",v:13,chips:10},{id:"A",v:14,chips:11}
+];
+
+// Base hand values — will be modified by planet cards per hand level
+const BASE_HANDS = {
+  "High Card":       {chips:5,  mult:1},
+  "Pair":            {chips:10, mult:2},
+  "Two Pair":        {chips:20, mult:2},
+  "Three of a Kind": {chips:30, mult:3},
+  "Straight":        {chips:30, mult:4},
+  "Flush":           {chips:35, mult:4},
+  "Full House":      {chips:40, mult:4},
+  "Four of a Kind":  {chips:60, mult:7},
+  "Straight Flush":  {chips:100,mult:8},
+  "Royal Flush":     {chips:100,mult:8},
+  "Five of a Kind":  {chips:120,mult:12},
+  "Flush House":     {chips:140,mult:14},
+  "Flush Five":      {chips:160,mult:16}
+};
+// Planet card upgrades: [+chips, +mult] per level
+const PLANET_UPGRADES = {
+  "High Card":[10,1],"Pair":[15,1],"Two Pair":[20,1],"Three of a Kind":[20,2],
+  "Straight":[30,3],"Flush":[15,2],"Full House":[25,2],
+  "Four of a Kind":[30,3],"Straight Flush":[40,4],"Royal Flush":[40,4],
+  "Five of a Kind":[35,3],"Flush House":[40,4],"Flush Five":[45,5]
+};
+
+// Difficulty curve tuned for this simplified Balatro-like PWA.
+// Early antes allow testing joker/planet/tarot mechanics; later antes require real synergies.
+const ANTE_BASE_TARGETS = [300, 850, 1900, 4200, 9000, 18000, 34000, 62000];
+const BLIND_MULTIPLIERS = [1, 1.45, 2.05];
+const ENDLESS_GROWTH = 1.62;
+
+// Joker types: add = +mult, xmult = ×mult, chips = +chips, special
+const ALL_JOKERS = [
+  {id:"j_mult4", name:"Iloinen Jokeri", desc:"+4 mult jokaiseen käteen.", cost:3, type:"add",
+    apply(ctx){ ctx.mult+=4; ctx.log.push("+4 mult"); }},
+  {id:"j_chip40", name:"Siru-Jokeri", desc:"+40 chips jokaiseen käteen.", cost:3, type:"chips",
+    apply(ctx){ ctx.chips+=40; ctx.log.push("+40 chips"); }},
+  {id:"j_xmult15", name:"Kertoja", desc:"×1.5 mult jokaiseen käteen.", cost:5, type:"xmult",
+    apply(ctx){ ctx.xmult*=1.5; ctx.log.push("×1.5 mult"); }},
+  {id:"j_pair", name:"Parimestari", desc:"Pair/Two Pair/Full House/Four of a Kind: +8 mult.", cost:5, type:"add",
+    apply(ctx){ if(["Pair","Two Pair","Full House","Four of a Kind"].includes(ctx.type)){ ctx.mult+=8; ctx.log.push("+8 mult parikädestä"); } }},
+  {id:"j_flush_x", name:"Värivelho", desc:"Flush tai Straight Flush: ×2 mult.", cost:6, type:"xmult",
+    apply(ctx){ if(ctx.type.includes("Flush")){ ctx.xmult*=2; ctx.log.push("×2 mult väristä"); } }},
+  {id:"j_face", name:"Hovinarri", desc:"+10 chips jokaisesta J/Q/K:sta.", cost:4, type:"chips",
+    apply(ctx){ const n=ctx.cards.filter(c=>c.rank.v>=11&&c.rank.v<=13).length; if(n){ctx.chips+=n*10;ctx.log.push("+"+(n*10)+" chips kuvista");} }},
+  {id:"j_ace", name:"Ässä-Jokeri", desc:"+5 mult jokaisesta ässästä.", cost:4, type:"add",
+    apply(ctx){ const n=ctx.cards.filter(c=>c.rank.v===14).length; if(n){ctx.mult+=n*5;ctx.log.push("+"+(n*5)+" mult ässistä");} }},
+  {id:"j_straight_x", name:"Suoraviiva", desc:"Straight: ×3 mult.", cost:6, type:"xmult",
+    apply(ctx){ if(ctx.type==="Straight"){ctx.xmult*=3;ctx.log.push("×3 mult suorasta");} }},
+  {id:"j_odd", name:"Pariton Narri", desc:"+3 mult parittomista numerokorteista.", cost:5, type:"add",
+    apply(ctx){ const n=ctx.cards.filter(c=>c.rank.v<11&&c.rank.v%2===1).length; if(n){ctx.mult+=n*3;ctx.log.push("+"+(n*3)+" mult parittomista");} }},
+  {id:"j_spade", name:"Patamestari", desc:"+15 chips patakortista pelatussa kädessä.", cost:4, type:"chips",
+    apply(ctx){ const n=ctx.cards.filter(c=>c.suit.id==="S").length; if(n){ctx.chips+=n*15;ctx.log.push("+"+(n*15)+" chips padoista");} }},
+  {id:"j_xmult2", name:"Tuplakertoja", desc:"×2 mult jokaiseen käteen.", cost:8, type:"xmult",
+    apply(ctx){ ctx.xmult*=2; ctx.log.push("×2 mult"); }},
+  {id:"j_lowcard", name:"Numeronarri", desc:"+5 chips jokaisesta 2–5 kortista.", cost:3, type:"chips",
+    apply(ctx){ const n=ctx.cards.filter(c=>c.rank.v<=5).length; if(n){ctx.chips+=n*5;ctx.log.push("+"+(n*5)+" chips pienistä");} }},
+  {id:"j_highcard", name:"Suuri Kuva", desc:"High Card: ×3 mult.", cost:5, type:"xmult",
+    apply(ctx){ if(ctx.type==="High Card"){ctx.xmult*=3;ctx.log.push("×3 mult high cardista");} }},
+  {id:"j_fullhouse", name:"Täysi Talo", desc:"Full House: +20 mult.", cost:7, type:"add",
+    apply(ctx){ if(ctx.type==="Full House"){ctx.mult+=20;ctx.log.push("+20 mult täydestä talosta");} }},
+  {id:"j_chips_x", name:"Sirumestari", desc:"+80 chips jokaiseen käteen.", cost:7, type:"chips",
+    apply(ctx){ ctx.chips+=80; ctx.log.push("+80 chips"); }},
+  // Build breaker jokers: these create broader synergies than simple +chips/+mult.
+  {id:"j_all_in", name:"Kaikki mukaan", desc:"Myös ei-pisteyttävät pelatut kortit lisäävät omat chip-arvonsa.", cost:7, type:"chips",
+    apply(ctx){
+      const scoring = new Set(ctx.cards.map(c=>c.uid));
+      const extra = ctx.allCards.filter(c=>!scoring.has(c.uid));
+      const bonus = extra.reduce((sum,c)=>sum+c.rank.chips,0);
+      if(bonus){ ctx.chips+=bonus; ctx.log.push("+"+bonus+" chips sivukorteista"); }
+    }},
+  {id:"j_rainbow", name:"Kirjava Narri", desc:"Jos pelatuissa korteissa on kaikki 4 maata: ×2 mult.", cost:6, type:"xmult",
+    apply(ctx){ const suits=new Set(ctx.allCards.map(c=>c.suit.id)); if(suits.size>=4){ ctx.xmult*=2; ctx.log.push("×2 mult neljästä maasta"); } }},
+  {id:"j_no_faces", name:"Numerokone", desc:"Jos pelatuissa korteissa on vain numerokortteja 2–10: ×1.8 mult.", cost:5, type:"xmult",
+    apply(ctx){ if(ctx.allCards.length && ctx.allCards.every(c=>c.rank.v<11)){ ctx.xmult*=1.8; ctx.log.push("×1.8 mult numerokorteista"); } }},
+  {id:"j_engine", name:"Jokerimoottori", desc:"+2 mult jokaisesta omistamastasi jokerista.", cost:6, type:"add",
+    apply(ctx){ const bonus=S.jokers.length*2; if(bonus){ ctx.mult+=bonus; ctx.log.push("+"+bonus+" mult jokereista"); } }},
+  {id:"j_planet_engine", name:"Planetaario", desc:"+6 chips jokaisesta käsitasosta, jonka olet nostanut planeettakorteilla.", cost:5, type:"chips",
+    apply(ctx){ const levels=Object.values(S.handLevels||{}).reduce((a,b)=>a+(b||0),0); const bonus=levels*6; if(bonus){ ctx.chips+=bonus; ctx.log.push("+"+bonus+" chips käsitasoista"); } }},
+  {id:"j_steel_engine", name:"Teräsruuvi", desc:"+20 chips jokaisesta kädessä olevasta teräskortista.", cost:5, type:"chips",
+    apply(ctx){ const n=(ctx.fullHand||[]).filter(c=>c.enhanced==="steel").length; if(n){ ctx.chips+=n*20; ctx.log.push("+"+(n*20)+" chips teräksestä"); } }},
+  {id:"j_gold_engine", name:"Kultakuume", desc:"Jos kädessä on kultakortti, +6 mult. Ei anna rahaa previewissä.", cost:5, type:"add",
+    apply(ctx){ const n=(ctx.fullHand||[]).filter(c=>c.enhanced==="gold").length; if(n){ ctx.mult+=n*6; ctx.log.push("+"+(n*6)+" mult kullasta"); } }},
+  {id:"j_odd_even", name:"Tasapainonarri", desc:"Jos pelatuissa korteissa on sekä parillisia että parittomia numeroita: +12 mult.", cost:4, type:"add",
+    apply(ctx){ const nums=ctx.allCards.filter(c=>c.rank.v<11); const hasOdd=nums.some(c=>c.rank.v%2===1); const hasEven=nums.some(c=>c.rank.v%2===0); if(hasOdd&&hasEven){ ctx.mult+=12; ctx.log.push("+12 mult tasapainosta"); } }},
+
+  // ── KASVAVAT JOKERIT (kertyvät pelin aikana) ──────────────────────────────
+  // Leimattu Jokeri: +1 mult aina kun voitat blindin. Vastaava Balatrossa: Misprint/Runner-tyyli.
+  {id:"j_stamp", name:"Leimattu Jokeri", desc:"+1 mult aina kun voitat blindin (nyt: +N mult).", cost:6, type:"add",
+    _stacks:0,
+    apply(ctx){ ctx.mult+=this._stacks; if(this._stacks) ctx.log.push("+"+this._stacks+" mult leimoista"); },
+    onBlindWin(){ this._stacks=(this._stacks||0)+1; }},
+
+  // Keräilijä: +3 chips aina kun ostat jokerin.
+  {id:"j_collector", name:"Keräilijä", desc:"+3 chips per ostettu jokeri (nyt: +N chips).", cost:5, type:"chips",
+    _stacks:0,
+    apply(ctx){ ctx.chips+=this._stacks; if(this._stacks) ctx.log.push("+"+this._stacks+" chips keräilystä"); },
+    onJokerBought(){ this._stacks=(this._stacks||0)+3; }},
+
+  // Vanha Käsi: +2 mult aina kun pelaat High Cardin tai Pairin.
+  {id:"j_old_hand", name:"Vanha Käsi", desc:"+2 mult aina kun pelaat High Card tai Pair (kumulatiivinen). Nyt: +N.", cost:5, type:"add",
+    _stacks:0,
+    apply(ctx){
+      ctx.mult+=this._stacks;
+      if(this._stacks) ctx.log.push("+"+this._stacks+" mult vanhoista käsistä");
+      if(ctx.commit && ["High Card","Pair"].includes(ctx.type)) this._stacks=(this._stacks||0)+2;
+    }},
+
+  // Suuriruhtinas: +4 mult aina kun pelaat Five of a Kind, Flush House tai Flush Five.
+  {id:"j_grand_duke", name:"Suuriruhtinas", desc:"+4 mult per erikoiskäsi (Five of a Kind jne.). Nyt: +N.", cost:8, type:"add",
+    _stacks:0,
+    apply(ctx){
+      ctx.mult+=this._stacks;
+      if(this._stacks) ctx.log.push("+"+this._stacks+" mult erikoiskäsistä");
+      if(ctx.commit && ["Five of a Kind","Flush House","Flush Five"].includes(ctx.type)) this._stacks=(this._stacks||0)+4;
+    }},
+
+  // ── TALOUSJOKERIT ────────────────────────────────────────────────────────
+  // Koronkiskoja: Blindin voiton jälkeen saat $1 per $5 rahaa (korkotuotto, max $5).
+  {id:"j_interest", name:"Koronkiskoja", desc:"Blindin voiton jälkeen +$1 per $5 rahaa (max +$5).", cost:6, type:"special",
+    apply(){ /* ei pistebonusta */ },
+    onBlindWin(){ const bonus=Math.min(5,Math.floor(S.money/5)); if(bonus){ S.money+=bonus; } }},
+
+  // Kippo: Kaupassa käyttämättömät kortit tuottavat $1 per jäljellä oleva käsi tämän blindin lopussa.
+  {id:"j_piggy", name:"Säästöpossu", desc:"Blindin voiton jälkeen +$1 per jäljellä oleva käsi.", cost:5, type:"special",
+    apply(){ },
+    onBlindWin(){ const bonus=S.handsLeft||0; if(bonus){ S.money+=bonus; } }},
+
+  // Kauppias: Reroll maksaa $1 vähemmän (min $1).
+  {id:"j_merchant", name:"Kauppias", desc:"Reroll maksaa $1 vähemmän (min $1).", cost:4, type:"special",
+    apply(){ },
+    onShopOpen(){
+      if(S.rerollCost>1) S.rerollCost=Math.max(1,(S.rerollCost||2)-1);
+    }},
+
+  // ── DISCARD-POHJAISET ────────────────────────────────────────────────────
+  // Vaihtomestari: +3 mult per discard tällä blindilla (max vaihtojen määrä).
+  {id:"j_discard_master", name:"Vaihtomestari", desc:"+3 mult per käytetty vaihto tällä blindilla.", cost:6, type:"add",
+    apply(ctx){
+      const used=(S._discardsUsed||0);
+      if(used){ ctx.mult+=used*3; ctx.log.push("+"+(used*3)+" mult vaihdoista"); }
+    }},
+
+  // Kuningattaren myötäjäiset: Jos et ole käyttänyt yhtään discardia tällä blindilla: ×2 mult.
+  {id:"j_pristine", name:"Puhdas Pakka", desc:"Jos et ole vaihtanut yhtään korttia tällä blindilla: ×2 mult.", cost:7, type:"xmult",
+    apply(ctx){
+      if((S._discardsUsed||0)===0){ ctx.xmult*=2; ctx.log.push("×2 mult puhtaasta pakasta"); }
+    }},
+
+  // ── KÄSITYYPPISYNERGIAT ──────────────────────────────────────────────────
+  // Kolmikon mestari: Three of a Kind tai Full House: +4 mult per kolmoset.
+  {id:"j_trio", name:"Kolmikko", desc:"Three of a Kind tai Full House: +4 mult per kolmoskortti.", cost:5, type:"add",
+    apply(ctx){
+      if(["Three of a Kind","Full House"].includes(ctx.type)){
+        const n=ctx.cards.filter(c=>{ const cnt=ctx.cards.filter(x=>x.rank.v===c.rank.v).length; return cnt>=3; }).length;
+        if(n){ ctx.mult+=n*4; ctx.log.push("+"+(n*4)+" mult kolmikoista"); }
+      }
+    }},
+
+  // Värimestari: Flush/Straight Flush/Royal Flush: +8 chips per pisteyttävä kortti.
+  {id:"j_flush_master", name:"Värimestari", desc:"Flush-käsissä: +8 chips per pisteyttävä kortti.", cost:6, type:"chips",
+    apply(ctx){
+      if(ctx.type.includes("Flush")||ctx.type==="Royal Flush"){
+        const bonus=ctx.cards.length*8;
+        ctx.chips+=bonus; ctx.log.push("+"+bonus+" chips flushista");
+      }
+    }},
+
+  // Suoran sanansaattaja: Straight tai Straight Flush: +3 chips per pisteyttävä kortti arvon mukaan.
+  {id:"j_straight_herald", name:"Suoran Sanansaattaja", desc:"Straight-käsissä: +2 chips per kortin arvo (2=2…A=11).", cost:5, type:"chips",
+    apply(ctx){
+      if(ctx.type==="Straight"||ctx.type==="Straight Flush"){
+        const bonus=ctx.cards.reduce((s,c)=>s+c.rank.chips,0)*2;
+        ctx.chips+=bonus; ctx.log.push("+"+bonus+" chips suoran arvoista");
+      }
+    }},
+
+  // ── PAKKASYNERGIAT ───────────────────────────────────────────────────────
+  // Hoikka Pakka: Jos masterDeck on ≤40 korttia: ×1.5 mult.
+  {id:"j_slim_deck", name:"Hoikka Pakka", desc:"Jos pakassa ≤40 korttia: ×1.5 mult.", cost:6, type:"xmult",
+    apply(ctx){
+      if((S.masterDeck||[]).length<=40){ ctx.xmult*=1.5; ctx.log.push("×1.5 mult hoikasta pakasta"); }
+    }},
+
+  // Paksupussi: Jos masterDeck on ≥60 korttia: +50 chips.
+  {id:"j_fat_deck", name:"Paksupussi", desc:"Jos pakassa ≥60 korttia: +50 chips.", cost:5, type:"chips",
+    apply(ctx){
+      if((S.masterDeck||[]).length>=60){ ctx.chips+=50; ctx.log.push("+50 chips isosta pakasta"); }
+    }},
+
+  // ── ERIKOISET ────────────────────────────────────────────────────────────
+  // Viimeinen Ele: Jos handsLeft===1 (viimeinen käsi blindilla): ×3 mult.
+  {id:"j_last_stand", name:"Viimeinen Ele", desc:"Jos tämä on viimeinen käsi blindilla: ×3 mult.", cost:7, type:"xmult",
+    apply(ctx){
+      if(ctx.wasLastHand){ ctx.xmult*=3; ctx.log.push("×3 mult viimeisestä kädestä"); }
+    }},
+
+  // Yökyöpeli: Boss Blindilla: ×2 mult.
+  {id:"j_night_owl", name:"Yökyöpeli", desc:"Boss Blindilla: ×2 mult.", cost:6, type:"xmult",
+    apply(ctx){
+      if(S.blindIndex===2){ ctx.xmult*=2; ctx.log.push("×2 mult Boss Blindilla"); }
+    }},
+
+  // Symmetrikko: Jos pelaat täsmälleen 3 korttia: +15 mult.
+  {id:"j_symmetric", name:"Symmetrikko", desc:"Jos pelaat täsmälleen 3 korttia: +15 mult.", cost:5, type:"add",
+    apply(ctx){
+      if(ctx.allCards.length===3){ ctx.mult+=15; ctx.log.push("+15 mult kolmesta kortista"); }
+    }},
+
+  // Täyskäsi: Jos pelaat täsmälleen 5 korttia: +30 chips ja +3 mult.
+  {id:"j_full_hand", name:"Täyskäsi", desc:"Jos pelaat täsmälleen 5 korttia: +30 chips +3 mult.", cost:5, type:"add",
+    apply(ctx){
+      if(ctx.allCards.length===5){ ctx.chips+=30; ctx.mult+=3; ctx.log.push("+30 chips +3 mult täyskädestä"); }
+    }},
+
+  // Miimikko: Kopioi vasemmalla olevan jokerin efektin (jos on).
+  {id:"j_mimic", name:"Miimikko", desc:"Kopioi vasemmalla olevan jokerin efektin.", cost:7, type:"special",
+    apply(ctx){
+      const idx=S.jokers.findIndex(j=>j.id==="j_mimic");
+      if(idx>0){
+        const left=S.jokers[idx-1];
+        if(left&&left.id!=="j_mimic"){
+          const oldCommit = ctx.commit;
+          ctx.commit = false; // Miimikko ei saa laukaista kopioidun jokerin pysyviä kasvuefektejä toiseen kertaan.
+          left.apply(ctx);
+          ctx.commit = oldCommit;
+          ctx.log.push("(miimikko kopioi: "+left.name+")");
+        }
+      }
+    }},
+
+  // ── UUDET RISK/REWARD-JOKERIT ───────────────────────────────────────────
+  {id:"j_debt", name:"Velkajokeri", desc:"×2.5 mult, mutta jokainen pelattu käsi maksaa $1.", cost:7, type:"xmult",
+    apply(ctx){ ctx.xmult*=2.5; ctx.log.push("×2.5 mult velasta"); if(ctx.commit){ S.money=Math.max(0,S.money-1); } }},
+  {id:"j_brittle", name:"Hauras Narri", desc:"×3 mult, jos pelaat tasan 5 korttia. Muuten ei vaikutusta.", cost:8, type:"xmult",
+    apply(ctx){ if(ctx.allCards.length===5){ ctx.xmult*=3; ctx.log.push("×3 mult hauraasta täydestä kädestä"); } }},
+  {id:"j_greedy", name:"Ahne Jokeri", desc:"+120 chips, mutta reroll kallistuu $1 jokaisen blindin voiton jälkeen.", cost:6, type:"chips",
+    apply(ctx){ ctx.chips+=120; ctx.log.push("+120 chips ahneudesta"); },
+    onShopOpen(){ S.rerollCost=(S.rerollCost||2)+1; }},
+  {id:"j_glass_friend", name:"Lasinpuhaltaja", desc:"Jos pisteyttävissä korteissa on lasikortti: ×2 mult.", cost:7, type:"xmult",
+    apply(ctx){ if(ctx.cards.some(c=>c.enhanced==="glass")){ ctx.xmult*=2; ctx.log.push("×2 mult lasikortista"); } }},
+  {id:"j_lucky_cat", name:"Onnenkissa", desc:"Lucky-korttien rahamahdollisuus on vahvempi: +$2 jokaisesta pisteyttävästä Lucky-kortista.", cost:5, type:"special",
+    apply(ctx){ const n=ctx.cards.filter(c=>c.enhanced==="lucky").length; if(ctx.commit&&n){ S.money+=n*2; ctx.log.push("+$"+(n*2)+" lucky-korteista"); } }},
+  {id:"j_short_fuse", name:"Lyhyt Sytytyslanka", desc:"Jos tämä on blindin ensimmäinen pelattu käsi: ×2 mult.", cost:6, type:"xmult",
+    apply(ctx){ if(ctx.wasFirstHand){ ctx.xmult*=2; ctx.log.push("×2 mult ensimmäisestä kädestä"); } }},
+];
+
+// Tarot cards: modify individual cards in hand
+const ALL_TAROTS = [
+  {id:"t_steel", name:"Teräskortti", desc:"Valittu kortti → Teräs: +0.5× mult kun kädessä.", cost:3,
+    apply(card){ card.enhanced="steel"; }},
+  {id:"t_gold", name:"Kulta", desc:"Valittu kortti → Kulta: +$3 pelatessa.", cost:3,
+    apply(card){ card.enhanced="gold"; }},
+  {id:"t_bonus", name:"Bonus", desc:"Valittu kortti → Bonus: +30 chips.", cost:3,
+    apply(card){ card.enhanced="bonus"; }},
+  {id:"t_mult", name:"Kertoimikortti", desc:"Valittu kortti → Mult: +4 mult.", cost:4,
+    apply(card){ card.enhanced="mult"; }},
+  {id:"t_glass", name:"Lasi", desc:"Valittu kortti → Lasi: ×2 mult kun pisteyttää.", cost:4,
+    apply(card){ card.enhanced="glass"; }},
+  {id:"t_lucky", name:"Onni", desc:"Valittu kortti → Lucky: mahdollisuus +20 mult ja +$5.", cost:4,
+    apply(card){ card.enhanced="lucky"; }},
+  {id:"t_cleanse", name:"Puhdistus", desc:"Poistaa valitun kortin enhancementin.", cost:2,
+    apply(card){ card.enhanced=null; }},
+  {id:"t_spade", name:"Pata", desc:"Muuttaa valitun kortin padaksi.", cost:2,
+    apply(card){ card.suit=SUITS.find(s=>s.id==="S"); card.baseKey=card.rank.id+card.suit.id; }},
+  {id:"t_heart", name:"Hertta", desc:"Muuttaa valitun kortin hertaksi.", cost:2,
+    apply(card){ card.suit=SUITS.find(s=>s.id==="H"); card.baseKey=card.rank.id+card.suit.id; }},
+  {id:"t_diamond", name:"Ruutu", desc:"Muuttaa valitun kortin ruuduksi.", cost:2,
+    apply(card){ card.suit=SUITS.find(s=>s.id==="D"); card.baseKey=card.rank.id+card.suit.id; }},
+  {id:"t_club", name:"Risti", desc:"Muuttaa valitun kortin ristiksi.", cost:2,
+    apply(card){ card.suit=SUITS.find(s=>s.id==="C"); card.baseKey=card.rank.id+card.suit.id; }},
+  {id:"t_ace", name:"Korotus ässäksi", desc:"Muuttaa valitun kortin ässäksi.", cost:4,
+    apply(card){ card.rank=RANKS.find(r=>r.id==="A"); card.baseKey=card.rank.id+card.suit.id; }},
+  {id:"t_ten", name:"Korotus kympiksi", desc:"Muuttaa valitun kortin kympiksi.", cost:3,
+    apply(card){ card.rank=RANKS.find(r=>r.id==="10"); card.baseKey=card.rank.id+card.suit.id; }},
+  {id:"t_copy", name:"Peili", desc:"Kopioi valitun kortin pysyvästi pakkaan.", cost:5, special:"copy"},
+  {id:"t_destroy", name:"Tuho", desc:"Poistaa valitun kortin pysyvästi pakasta.", cost:4, special:"destroy"},
+];
+
+// Planet cards: upgrade hand levels
+const ALL_PLANETS = [
+  {id:"p_mercury",  name:"Merkurius",  hand:"High Card",       desc:"+10 chips, +1 mult High Cardille.",  cost:3},
+  {id:"p_venus",    name:"Venus",      hand:"Two Pair",         desc:"+20 chips, +1 mult Two Pairille.",  cost:3},
+  {id:"p_earth",    name:"Maa",        hand:"Full House",       desc:"+25 chips, +2 mult Full Houselle.", cost:4},
+  {id:"p_mars",     name:"Mars",       hand:"Four of a Kind",   desc:"+30 chips, +3 mult Neloselle.",     cost:5},
+  {id:"p_jupiter",  name:"Jupiter",    hand:"Flush",            desc:"+15 chips, +2 mult Flushille.",     cost:4},
+  {id:"p_saturn",   name:"Saturnus",   hand:"Straight",         desc:"+30 chips, +3 mult Suoralle.",      cost:4},
+  {id:"p_uranus",   name:"Uranus",     hand:"Two Pair",         desc:"+20 chips, +1 mult Two Pairille.",  cost:3},
+  {id:"p_neptune",  name:"Neptunus",   hand:"Straight Flush",   desc:"+40 chips, +4 mult SF:lle.",        cost:6},
+  {id:"p_pluto",    name:"Pluto",      hand:"Pair",             desc:"+15 chips, +1 mult Pairille.",      cost:3},
+  {id:"p_planet_x", name:"Planeetta X",hand:"Three of a Kind",  desc:"+20 chips, +2 mult Kolmosille.",    cost:4},
+  {id:"p_ceres",    name:"Ceres",      hand:"Flush House",      desc:"+40 chips, +4 mult Flush Houselle.", cost:6},
+  {id:"p_eris",     name:"Eris",       hand:"Five of a Kind",   desc:"+35 chips, +3 mult Five of a Kindille.", cost:6},
+  {id:"p_sedna",    name:"Sedna",      hand:"Flush Five",       desc:"+45 chips, +5 mult Flush Fivelle.", cost:7},
+  {id:"p_sol",      name:"Aurinko",    hand:"Royal Flush",      desc:"+40 chips, +4 mult Royal Flushille.", cost:6},
+  {id:"p_luna",     name:"Kuu",        hand:"High Card",        desc:"+10 chips, +1 mult High Cardille.", cost:3},
+  {id:"p_orion",    name:"Orion",      hand:"Pair",             desc:"+15 chips, +1 mult Pairille.", cost:3},
+  {id:"p_vega",     name:"Vega",       hand:"Straight",         desc:"+30 chips, +3 mult Suoralle.", cost:4},
+  {id:"p_andromeda",name:"Andromeda",  hand:"Flush",            desc:"+15 chips, +2 mult Flushille.", cost:4},
+  {id:"p_nova",     name:"Nova",       hand:"Five of a Kind",   desc:"+35 chips, +3 mult Five of a Kindille.", cost:6},
+];
+
+// Boss blind effects
+const BOSS_EFFECTS = [
+  {id:"b_debuff_heart", name:"Kirottu maa", desc:"Hertta-kortit eivät pisteytä tällä kierroksella.", suit:"H"},
+  {id:"b_debuff_spade", name:"Kirottu maa", desc:"Pata-kortit eivät pisteytä tällä kierroksella.", suit:"S"},
+  {id:"b_debuff_club", name:"Kirottu maa", desc:"Risti-kortit eivät pisteytä tällä kierroksella.", suit:"C"},
+  {id:"b_debuff_diamond", name:"Kirottu maa", desc:"Ruutu-kortit eivät pisteytä tällä kierroksella.", suit:"D"},
+  {id:"b_less_hands",  name:"Tiukka kiertue", desc:"Vain 3 käyttökertaa (ei 4)."},
+  {id:"b_less_disc",   name:"Ei vaihtoja", desc:"Ei discardeja tällä kierroksella."},
+  {id:"b_blind_draw",  name:"Sokeat kortit", desc:"Et näe kortteja ennen kuin pelaat ne."},
+  {id:"b_debuff_face", name:"Kirotut kuvat", desc:"J/Q/K eivät pisteytä tällä kierroksella."},
+];
+
+// State
+let S;
+
+function getBlindTargets(ante) {
+  const lastBase = ANTE_BASE_TARGETS[ANTE_BASE_TARGETS.length - 1];
+  let base;
+  if (ante <= ANTE_BASE_TARGETS.length) {
+    const idx = Math.max(0, ante - 1);
+    base = ANTE_BASE_TARGETS[idx];
+  } else {
+    const endlessSteps = ante - ANTE_BASE_TARGETS.length;
+    base = Math.round(lastBase * Math.pow(ENDLESS_GROWTH, endlessSteps));
+  }
+  return BLIND_MULTIPLIERS.map(m => Math.round(base * m));
+}
+
+function makeUid(){
+  if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return "c-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+}
+
+function makeDeck(){
+  const d=[];
+  for(const s of SUITS){
+    for(const r of RANKS){
+      const uid = makeUid();
+      d.push({suit:s,rank:r,enhanced:null,uid,baseKey:r.id+s.id,key:uid});
+    }
+  }
+  return d;
+}
+
+function cloneCard(card, newUid=false){
+  const suit = SUITS.find(s=>s.id===card.suit.id) || card.suit;
+  const rank = RANKS.find(r=>r.id===card.rank.id) || card.rank;
+  const uid = newUid ? makeUid() : (card.uid || card.key || makeUid());
+  return {
+    suit,
+    rank,
+    enhanced: card.enhanced || null,
+    uid,
+    baseKey: card.baseKey || (rank.id+suit.id),
+    key: uid
+  };
+}
+
+function cloneDeck(deck, newKeys=false){
+  return deck.map(c=>cloneCard(c,newKeys));
+}
+
+function normalizeDeck(deck){
+  const seen = new Set();
+  return (deck || []).map(card=>{
+    const c = cloneCard(card,false);
+    if(!c.uid || seen.has(c.uid)){
+      c.uid = makeUid();
+      c.key = c.uid;
+    }
+    seen.add(c.uid);
+    return c;
+  });
+}
+
+function freshDrawDeck(){
+  return shuffle(cloneDeck(S.masterDeck,false));
+}
+
+function syncMasterCard(card){
+  if(!S.masterDeck) return;
+  const idx = S.masterDeck.findIndex(c=>c.uid===card.uid);
+  if(idx>=0) S.masterDeck[idx] = cloneCard(card,false);
+}
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+function reshuffleDiscardIntoDeck(){
+  if(S.discard && S.discard.length){
+    S.deck = shuffle(S.discard.map(c=>cloneCard(c,false)));
+    S.discard = [];
+    S.msgExtra = "Discard-pino sekoitettiin nostopakaksi.";
+    return true;
+  }
+  return false;
+}
+
+function draw(n){
+  const out=[];
+  while(out.length<n){
+    if(!S.deck.length){
+      // Balatro-tyylinen logiikka: blindin aikana nostopakan loppuessa
+      // vain discard-pino sekoitetaan uudeksi nostopakaksi.
+      // Uusi täysi masterDeck sekoitetaan vasta uuden blindin alussa.
+      if(!reshuffleDiscardIntoDeck()){
+        S.msgExtra="Nostopakassa ja discard-pinossa ei ollut kortteja.";
+        break;
+      }
+    }
+    if(!S.deck.length) break;
+    out.push(S.deck.pop());
+  }
+  return out;
+}
+
+function newGame(){
+  hideScreens();
+  const targets = getBlindTargets(1);
+  S={
+    ante:1,
+    blindIndex:0, // 0=small,1=big,2=boss
+    score:0,
+    target:targets[0],
+    allTargets:targets,
+    money:4,
+    handsLeft:4,
+    discardsLeft:3,
+    masterDeck:makeDeck(),
+    deck:[],
+    discard:[],
+    hand:[],
+    selected:new Set(),
+    jokers:[],
+    shopItems:[],
+    handLevels:{},
+    bossEffect:null,
+    phase:"play",
+    pendingNextBlind:false,
+    rerollCost:2,
+    hasWonRun:false,
+    endless:false,
+    gameOver:false,
+    animating:false,
+    deckHistory:[],
+    _handsPlayed:0,
+  };
+  // Reset growing joker stacks from previous run
+  for(const j of ALL_JOKERS) if('_stacks' in j) j._stacks=0;
+  // init hand levels
+  for(const k of Object.keys(BASE_HANDS)) S.handLevels[k]=0;
+  S.bossEffect = pickBossEffect();
+  S.deck=freshDrawDeck();
+  S.discard=[];
+  S.hand=draw(8);
+  S.shopItems=[];
+  saveState();
+  render("Uusi peli! Ante 1 – Small Blind. Pelaa kortit.");
+}
+
+function pickBossEffect(){
+  return BOSS_EFFECTS[Math.floor(Math.random()*BOSS_EFFECTS.length)];
+}
+
+function nextBlind(){
+  clearUndoDeckEdit();
+  S.blindIndex++;
+  const targets = getBlindTargets(S.ante);
+  if(S.blindIndex > 2){
+    // advance ante
+    S.ante++;
+    S.blindIndex = 0;
+    if(S.ante > 8 && !S.endless){
+      showVictoryScreen();
+      return;
+    }
+    S.bossEffect = pickBossEffect();
+    S.allTargets = getBlindTargets(S.ante);
+  } else {
+    S.allTargets = targets;
+  }
+  S.phase="play";
+  S.pendingNextBlind=false;
+  S.rerollCost=2;
+  S.score=0;
+  S._discardsUsed=0;
+  S._handsPlayed=0;
+  S.target=S.allTargets[S.blindIndex];
+  S.handsLeft=4;
+  S.discardsLeft=3;
+  if(S.bossEffect && S.blindIndex===2){
+    if(S.bossEffect.id==="b_less_hands") S.handsLeft=3;
+    if(S.bossEffect.id==="b_less_disc") S.discardsLeft=0;
+  }
+  S.deck=freshDrawDeck();
+  S.discard=[];
+  S.hand=draw(8);
+  S.selected.clear();
+  S.shopItems=[];
+  saveState();
+  const blindNames=["Small Blind","Big Blind","Boss Blind"];
+  render(`Ante ${S.ante} – ${blindNames[S.blindIndex]}. Tavoite: ${S.target.toLocaleString()}`);
+}
+
+function rollShop(){
+  const owned=new Set(S.jokers.map(j=>j.id));
+  const jPool=ALL_JOKERS.filter(j=>!owned.has(j.id));
+  const items=[];
+  // 1-2 jokers
+  const numJ = Math.random()<0.6 ? 2 : 1;
+  const jShuffle=shuffle([...jPool]);
+  for(let i=0;i<numJ&&i<jShuffle.length;i++) items.push({...jShuffle[i],itemType:"joker"});
+  // sometimes planet
+  if(Math.random()<0.5){
+    const p=ALL_PLANETS[Math.floor(Math.random()*ALL_PLANETS.length)];
+    items.push({...p,itemType:"planet"});
+  }
+  // sometimes tarot
+  if(Math.random()<0.4){
+    const t=ALL_TAROTS[Math.floor(Math.random()*ALL_TAROTS.length)];
+    items.push({...t,itemType:"tarot"});
+  }
+  S.shopItems=items;
+}
+
+function getHandBase(type){
+  const lvl = S.handLevels[type]||0;
+  const b = BASE_HANDS[type];
+  const up = PLANET_UPGRADES[type]||[0,0];
+  return {chips: b.chips + up[0]*lvl, mult: b.mult + up[1]*lvl};
+}
+
+function evaluate(playCards, allHand, opts={}){
+  const vals=playCards.map(c=>c.rank.v).sort((a,b)=>a-b);
+  const suits=playCards.map(c=>c.suit.id);
+  const counts={};
+  for(const v of vals) counts[v]=(counts[v]||0)+1;
+  const groups=Object.values(counts).sort((a,b)=>b-a);
+  const flush=suits.every(s=>s===suits[0]);
+  const unique=[...new Set(vals)];
+  let straight=false;
+  if(unique.length===5){
+    straight=unique[4]-unique[0]===4;
+    if(!straight && unique.join(",")==="2,3,4,5,14") straight=true;
+  }
+
+  let type="High Card";
+  const isRoyal = flush && vals.join(",") === "10,11,12,13,14";
+  // Special deck-editing hands:
+  // Five of a Kind = five cards with same rank.
+  // Flush House = full house where all cards are also same suit.
+  // Flush Five = five cards with same rank and same suit.
+  if(groups[0]===5 && flush) type="Flush Five";
+  else if(groups[0]===3&&groups[1]===2&&flush) type="Flush House";
+  else if(groups[0]===5) type="Five of a Kind";
+  else if(isRoyal) type="Royal Flush";
+  else if(straight&&flush) type="Straight Flush";
+  else if(groups[0]===4) type="Four of a Kind";
+  else if(groups[0]===3&&groups[1]===2) type="Full House";
+  else if(flush) type="Flush";
+  else if(straight) type="Straight";
+  else if(groups[0]===3) type="Three of a Kind";
+  else if(groups[0]===2&&groups[1]===2) type="Two Pair";
+  else if(groups[0]===2) type="Pair";
+
+  const base=getHandBase(type);
+  let chips=base.chips;
+  let mult=base.mult;
+  let xmult=1;
+
+  // Determine scoring cards (those that contribute to the hand)
+  const scoringCards = getScoringCards(playCards, type, vals, counts);
+
+  // Boss debuff
+  const boss = (S.phase==="play" && S.blindIndex===2) ? S.bossEffect : null;
+
+  for(const c of scoringCards){
+    if(boss){
+      if(boss.suit && c.suit.id===boss.suit) continue;
+      if(boss.id==="b_debuff_face"&&c.rank.v>=11&&c.rank.v<=13) continue;
+    }
+    chips += c.rank.chips;
+    if(c.enhanced==="bonus") chips+=30;
+    if(c.enhanced==="mult") mult+=4;
+    if(c.enhanced==="glass") xmult*=2;
+    if(c.enhanced==="lucky" && opts.commit){
+      if(Math.random()<0.25){ mult+=20; }
+      if(Math.random()<0.10){ S.money+=5; }
+    }
+    if(c.enhanced==="gold" && opts.commit){ S.money+=3; }
+  }
+  // Steel cards in full hand (even non-played).
+  // Linear scaling avoids the old hard cap where 3+ steel cards all felt identical.
+  const steelCount = allHand.filter(c=>c.enhanced==="steel").length;
+  if(steelCount) xmult *= (1 + 0.5 * steelCount);
+
+  const ctx={type,chips,mult,xmult,cards:scoringCards,allCards:playCards,fullHand:allHand,commit:!!opts.commit,wasLastHand: opts.wasLastHand ?? (S.phase==="play" && S.handsLeft===1),wasFirstHand:!!opts.wasFirstHand,log:[]};
+  // Apply jokers in order
+  for(const j of S.jokers) j.apply(ctx);
+  const finalMult = ctx.mult * ctx.xmult;
+  const handLevel = S.handLevels[type] || 0;
+  return {
+    type,
+    handLevel,
+    baseChips: base.chips,
+    baseMult: base.mult,
+    chips:ctx.chips,
+    mult:ctx.mult,
+    xmult:ctx.xmult,
+    finalMult,
+    score:Math.round(ctx.chips * finalMult),
+    log:ctx.log,
+    scoringCards
+  };
+}
+
+function getScoringCards(cards, type, vals, counts){
+  // Return cards that "score" based on hand type
+  if(["Flush","Straight","Straight Flush","Royal Flush","Five of a Kind","Flush House","Flush Five"].includes(type)) return cards;
+  if(type==="High Card") return [cards.reduce((a,b)=>a.rank.v>b.rank.v?a:b)];
+  if(type==="Four of a Kind"){
+    const val=Object.keys(counts).find(k=>counts[k]===4);
+    return cards.filter(c=>c.rank.v===+val);
+  }
+  if(type==="Full House") return cards;
+  if(type==="Three of a Kind"){
+    const val=Object.keys(counts).find(k=>counts[k]===3);
+    return cards.filter(c=>c.rank.v===+val);
+  }
+  if(type==="Two Pair"){
+    const pairs=Object.keys(counts).filter(k=>counts[k]>=2).map(Number);
+    return cards.filter(c=>pairs.includes(c.rank.v));
+  }
+  if(type==="Pair"){
+    const val=Object.keys(counts).find(k=>counts[k]===2);
+    return cards.filter(c=>c.rank.v===+val);
+  }
+  return cards;
+}
+
+function selectedCards(){return S.hand.filter((_,i)=>S.selected.has(i));}
+
+async function playHand(){
+  if(S.gameOver||S.animating||S.phase==="shop") return;
+  clearUndoDeckEdit();
+  const cards=selectedCards();
+  if(cards.length<1||cards.length>5){render("Valitse 1–5 korttia.");return;}
+
+  S.animating=true;
+  const wasLastHand = S.handsLeft === 1;
+  const wasFirstHand = (S._handsPlayed||0) === 0;
+  S.handsLeft--;
+  S._handsPlayed=(S._handsPlayed||0)+1;
+  const ev=evaluate(cards, S.hand, {commit:true, wasLastHand, wasFirstHand});
+  S.score+=ev.score;
+
+  // Gold cards money was applied in evaluate
+  saveState();
+
+  // Show scoring display
+  const sd=document.getElementById("scoreDisplay");
+  sd.style.display="flex";
+  document.getElementById("sdChips").textContent=(ev.baseChips!==ev.chips?ev.baseChips+" → "+ev.chips:ev.chips)+" chips";
+  document.getElementById("sdMult").textContent=(ev.baseMult!==ev.finalMult?ev.baseMult+" → "+(ev.finalMult%1===0?ev.finalMult:ev.finalMult.toFixed(2)):(ev.finalMult%1===0?ev.finalMult:ev.finalMult.toFixed(2)))+" mult";
+  document.getElementById("sdTotal").textContent="+"+ev.score.toLocaleString();
+
+  // Animate scoring cards
+  const cardEls=document.getElementById("cards").children;
+  const indices=[...S.selected];
+  for(const i of indices){
+    if(cardEls[i]&&ev.scoringCards.some(sc=>sc.uid===S.hand[i]?.uid)){
+      cardEls[i].classList.add("scoring");
+    }
+  }
+
+  // Pop score animation
+  scorePopup("+"+ev.score.toLocaleString(), ev.score>500?"var(--accent)":ev.score>200?"var(--good)":"var(--text)");
+
+  await delay(500);
+
+  // Remove played cards to discard pile, then draw back up to 8.
+  const remove=[...S.selected].sort((a,b)=>b-a);
+  for(const i of remove){
+    const [card] = S.hand.splice(i,1);
+    if(card) S.discard.push(cloneCard(card,false));
+  }
+  S.selected.clear();
+  S.hand.push(...draw(8-S.hand.length));
+
+  const levelText = ev.handLevel > 0 ? ` (Lv${ev.handLevel})` : "";
+  let msg=`${ev.type}${levelText}: ${ev.baseChips!==ev.chips?ev.baseChips+" → "+ev.chips:ev.chips} chips × ${ev.baseMult!==ev.finalMult?ev.baseMult+" → "+(ev.finalMult%1===0?ev.finalMult:ev.finalMult.toFixed(2)):(ev.finalMult%1===0?ev.finalMult:ev.finalMult.toFixed(2))} mult = ${ev.score.toLocaleString()} p`;
+  if(ev.handLevel > 0) ev.log.unshift(`Planeetta Lv${ev.handLevel}`);
+  if(ev.log.length) msg+=" ("+ev.log.join(", ")+")";
+
+  if(S.score>=S.target){
+    const reward=Math.max(3,S.handsLeft+3);
+    S.money+=reward;
+    // Fire onBlindWin hooks for growing jokers
+    for(const j of S.jokers){ if(typeof j.onBlindWin==="function") j.onBlindWin(); }
+    S.phase="shop";
+    S.pendingNextBlind=true;
+    S.rerollCost=2;
+    // Fire onShopOpen hooks
+    for(const j of S.jokers){ if(typeof j.onShopOpen==="function") j.onShopOpen(); }
+    rollShop();
+    saveState();
+    await delay(300);
+    msg=`Blind voitettu! +$${reward}. Tee ostokset ja paina Seuraava blind.`;
+    S.animating=false;
+    render(msg);
+    showBlindWinDialog(reward);
+    return;
+  }
+  if(S.handsLeft<=0){
+    S.gameOver=true;
+    S.animating=false;
+    saveState();
+    render(msg);
+    await delay(500);
+    document.getElementById("loseInfo").textContent=
+      `Ante ${S.ante}, ${["Small","Big","Boss"][S.blindIndex]} Blind – tarvittu ${(S.target-S.score).toLocaleString()} p lisää`;
+    document.getElementById("loseScreen").style.display="flex";
+    return;
+  }
+  S.animating=false;
+  render(msg);
+}
+
+function discard(){
+  if(S.gameOver||S.animating||S.phase==="shop") return;
+  clearUndoDeckEdit();
+  if(S.discardsLeft<=0){render("Vaihdot loppuivat.");return;}
+  const sel=[...S.selected].sort((a,b)=>b-a);
+  if(sel.length<1){render("Valitse vaihdettavat kortit.");return;}
+  S.discardsLeft--;
+  S._discardsUsed=(S._discardsUsed||0)+1;
+  for(const i of sel){
+    const [card] = S.hand.splice(i,1);
+    if(card) S.discard.push(cloneCard(card,false));
+  }
+  S.selected.clear();
+  S.hand.push(...draw(8-S.hand.length));
+  saveState();
+  render("Kortit vaihdettu.");
+}
+
+function buyItem(item){
+  if(!isShopActive()){render("Ostaminen on käytössä vain kauppavaiheessa.");return;}
+  if(S.money<item.cost){render("Raha ei riitä.");return;}
+  if(item.itemType==="joker"){
+    if(S.jokers.length>=5){render("Jokeripaikat täynnä (max 5).");return;}
+    clearUndoDeckEdit();
+    S.money-=item.cost;
+    S.jokers.push(item);
+    // Fire onJokerBought for Keräilijä and similar
+    for(const j of S.jokers){ if(typeof j.onJokerBought==="function") j.onJokerBought(); }
+    S.shopItems=S.shopItems.filter(i=>i.id!==item.id);
+    saveState();
+    render("Ostit jokerin: "+item.name);
+  } else if(item.itemType==="planet"){
+    clearUndoDeckEdit();
+    S.money-=item.cost;
+    S.handLevels[item.hand]=(S.handLevels[item.hand]||0)+1;
+    S.shopItems=S.shopItems.filter(i=>i.id!==item.id);
+    saveState();
+    const hb = getHandBase(item.hand);
+    render(`${item.name}: ${item.hand} nousi tasolle ${S.handLevels[item.hand]} → ${hb.chips} chips × ${hb.mult} mult`);
+  } else if(item.itemType==="tarot"){
+    if(S.hand.length===0){render("Kädessä ei ole kortteja.");return;}
+    if(S.selected.size!==1){render("Valitse ensin täsmälleen yksi kortti, johon tarot käytetään.");return;}
+    const sel=[...S.selected][0];
+    if(!S.hand[sel]){render("Korttia ei löytynyt.");return;}
+    clearUndoDeckEdit();
+    S.money-=item.cost;
+    if(item.special==="copy"){
+      const copy = cloneCard(S.hand[sel], true);
+      S.masterDeck.push(copy);
+      S.deck.push(cloneCard(copy,false));
+      shuffle(S.deck);
+    } else if(item.special==="destroy"){
+      const uid = S.hand[sel].uid;
+      S.masterDeck = S.masterDeck.filter(c=>c.uid!==uid);
+      S.deck = S.deck.filter(c=>c.uid!==uid);
+      S.discard = (S.discard||[]).filter(c=>c.uid!==uid);
+      S.hand.splice(sel,1);
+      S.selected.clear();
+      S.hand.push(...draw(8-S.hand.length));
+    } else {
+      item.apply(S.hand[sel]);
+      syncMasterCard(S.hand[sel]);
+      S.deck = S.deck.map(c=>c.uid===S.hand[sel].uid ? cloneCard(S.hand[sel],false) : c);
+      S.discard = (S.discard||[]).map(c=>c.uid===S.hand[sel].uid ? cloneCard(S.hand[sel],false) : c);
+    }
+    S.shopItems=S.shopItems.filter(i=>i.id!==item.id);
+    saveState();
+    render(`Tarot: ${item.name} käytetty.`);
+  }
+  renderShop();
+  renderSide();
+}
+
+function sellJoker(jokerId){
+  if(!isShopActive()){render("Jokereita voi myydä vain kauppavaiheessa.");return;}
+  const idx=S.jokers.findIndex(j=>j.id===jokerId);
+  if(idx<0) return;
+  const j=S.jokers[idx];
+  clearUndoDeckEdit();
+  const val=Math.ceil(j.cost/2);
+  S.money+=val;
+  S.jokers.splice(idx,1);
+  saveState();
+  render(`Myit ${j.name} → +$${val}`);
+  renderSide();
+  document.getElementById("money").textContent="$"+S.money;
+}
+
+
+function requireOneSelectedForDeckEdit(){
+  if(S.animating || S.gameOver || !isShopActive()) { render("Deck editing on käytössä kauppavaiheessa."); return null; }
+  if(S.selected.size !== 1){
+    render("Valitse täsmälleen yksi kortti deck editing -toimintoa varten.");
+    return null;
+  }
+  const idx = [...S.selected][0];
+  const card = S.hand[idx];
+  if(!card){
+    render("Valittua korttia ei löytynyt.");
+    return null;
+  }
+  return {idx,card};
+}
+
+function clearUndoDeckEdit(){
+  if(S) S.deckHistory=[];
+}
+
+function saveDeckSnapshot(moneyBefore, desc){
+  // Vain viimeisin deck-edit -toiminto voidaan perua.
+  // Jos pelissä tehdään jokin muu toiminto, clearUndoDeckEdit() tyhjentää tämän.
+  S.deckHistory=[{
+    masterDeck: S.masterDeck.map(c=>cloneCard(c,false)),
+    deck: S.deck.map(c=>cloneCard(c,false)),
+    discard: (S.discard||[]).map(c=>cloneCard(c,false)),
+    hand: S.hand.map(c=>cloneCard(c,false)),
+    money: moneyBefore,
+    desc,
+  }];
+}
+
+function undoDeckEdit(){
+  if(!S.deckHistory || !S.deckHistory.length){ render("Ei peruttavaa toimintoa."); return; }
+  const snap = S.deckHistory.pop();
+  S.masterDeck = snap.masterDeck;
+  S.deck = snap.deck;
+  S.discard = snap.discard || [];
+  S.hand = snap.hand;
+  S.money = snap.money;
+  S.selected.clear();
+  saveState();
+  render(`Peru: ${snap.desc} peruttu. Pakassa ${S.masterDeck.length} korttia.`);
+}
+
+function removeSelectedCardFromDeck(){
+  const picked = requireOneSelectedForDeckEdit();
+  if(!picked) return;
+  if(S.money < 4){render("Raha ei riitä kortin poistoon ($4).");return;}
+  if(S.masterDeck.length <= 20){render("Pakka on jo liian pieni poistettavaksi.");return;}
+
+  const {idx,card} = picked;
+  const mIdx = S.masterDeck.findIndex(c=>c.uid===card.uid);
+  if(mIdx < 0){render("Tätä korttia ei löytynyt pysyvästä pakasta.");return;}
+
+  saveDeckSnapshot(S.money, `Poistettu ${card.rank.id}${card.suit.sym}`);
+
+  S.money -= 4;
+  S.masterDeck.splice(mIdx,1);
+  S.deck = S.deck.filter(c=>c.uid!==card.uid);
+  S.discard = (S.discard||[]).filter(c=>c.uid!==card.uid);
+  S.hand.splice(idx,1);
+  S.selected.clear();
+  S.hand.push(...draw(8-S.hand.length));
+
+  saveState();
+  render(`Poistettu pysyvästi: ${card.rank.id}${card.suit.sym}. Pakassa nyt ${S.masterDeck.length} korttia.`);
+}
+
+function copySelectedCardToDeck(){
+  const picked = requireOneSelectedForDeckEdit();
+  if(!picked) return;
+  if(S.money < 5){render("Raha ei riitä kortin kopiointiin ($5).");return;}
+  if(S.masterDeck.length >= 80){render("Pakka on jo liian suuri kopiointiin.");return;}
+
+  const {card} = picked;
+  saveDeckSnapshot(S.money, `Kopioitu ${card.rank.id}${card.suit.sym}`);
+
+  const copy = cloneCard(card,true);
+  S.money -= 5;
+  S.masterDeck.push(copy);
+  S.deck.push(cloneCard(copy,false));
+  shuffle(S.deck);
+
+  saveState();
+  render(`Kopioitu pysyvästi: ${card.rank.id}${card.suit.sym}. Pakassa nyt ${S.masterDeck.length} korttia.`);
+}
+
+// Card edit dialog state
+let cardEditState = null; // {idx, card, newSuit, newRank, newEnhanced, cost}
+
+const EDIT_COSTS = {suit:2, rank:2, enhanced_remove:1, enhanced_upgrade:3};
+
+function openCardEditDialog(){
+  const picked = requireOneSelectedForDeckEdit();
+  if(!picked) return;
+  const {idx, card} = picked;
+  cardEditState = {
+    idx,
+    card,
+    newSuit: card.suit.id,
+    newRank: card.rank.id,
+    newEnhanced: card.enhanced, // null | "steel"|"gold"|"bonus"|"mult"
+    get changed(){
+      return this.newSuit!==card.suit.id || this.newRank!==card.rank.id || this.newEnhanced!==card.enhanced;
+    },
+    get cost(){
+      let c=0;
+      if(this.newSuit!==card.suit.id) c+=EDIT_COSTS.suit;
+      if(this.newRank!==card.rank.id) c+=EDIT_COSTS.rank;
+      if(this.newEnhanced!==card.enhanced){
+        if(this.newEnhanced===null) c+=EDIT_COSTS.enhanced_remove;
+        else c+=EDIT_COSTS.enhanced_upgrade;
+      }
+      return c;
+    }
+  };
+
+  document.getElementById("cardEditDesc").textContent =
+    `Alkuperäinen: ${card.rank.id}${card.suit.sym}${card.enhanced?" ["+card.enhanced+"]":""}`;
+
+  // Suit buttons
+  const suitDiv = document.getElementById("editSuitBtns");
+  suitDiv.innerHTML="";
+  for(const s of SUITS){
+    const b=document.createElement("button");
+    b.textContent=s.sym+" "+s.id;
+    b.className="btn-secondary";
+    b.style.color = s.color==="red"?"var(--red)":"#000";
+    if(s.id===cardEditState.newSuit) b.style.outline="2px solid var(--sel)";
+    b.addEventListener("click",()=>{
+      cardEditState.newSuit=s.id;
+      refreshCardEditDialog();
+    });
+    suitDiv.appendChild(b);
+  }
+
+  // Rank buttons
+  const rankDiv = document.getElementById("editRankBtns");
+  rankDiv.innerHTML="";
+  for(const r of RANKS){
+    const b=document.createElement("button");
+    b.textContent=r.id;
+    b.className="btn-secondary";
+    b.style.minWidth="36px";
+    b.style.padding="6px 4px";
+    b.style.fontSize="12px";
+    if(r.id===cardEditState.newRank) b.style.outline="2px solid var(--sel)";
+    b.addEventListener("click",()=>{
+      cardEditState.newRank=r.id;
+      refreshCardEditDialog();
+    });
+    rankDiv.appendChild(b);
+  }
+
+  // Enhancement buttons
+  refreshCardEditEnhBtns();
+  refreshCardEditCost();
+  document.getElementById("cardEditDialog").showModal();
+}
+
+function refreshCardEditDialog(){
+  // Re-highlight suit buttons
+  const suitDiv=document.getElementById("editSuitBtns");
+  [...suitDiv.children].forEach((b,i)=>{
+    b.style.outline = SUITS[i].id===cardEditState.newSuit?"2px solid var(--sel)":"";
+  });
+  // Re-highlight rank buttons
+  const rankDiv=document.getElementById("editRankBtns");
+  [...rankDiv.children].forEach((b,i)=>{
+    b.style.outline = RANKS[i].id===cardEditState.newRank?"2px solid var(--sel)":"";
+  });
+  refreshCardEditEnhBtns();
+  refreshCardEditCost();
+}
+
+function refreshCardEditEnhBtns(){
+  const enhDiv=document.getElementById("editEnhBtns");
+  enhDiv.innerHTML="";
+  const options=[
+    {val:null, label:"Ei enhancementia"},
+    {val:"steel", label:"🔩 Teräs"},
+    {val:"gold", label:"💰 Kulta"},
+    {val:"bonus", label:"✨ Bonus"},
+    {val:"mult", label:"× Mult"},
+    {val:"glass", label:"🪟 Lasi"},
+    {val:"lucky", label:"🍀 Lucky"},
+  ];
+  for(const opt of options){
+    const b=document.createElement("button");
+    b.textContent=opt.label;
+    b.className="btn-secondary";
+    b.style.fontSize="12px";
+    b.style.padding="6px 9px";
+    if(opt.val===cardEditState.newEnhanced) b.style.outline="2px solid var(--sel)";
+    b.addEventListener("click",()=>{
+      cardEditState.newEnhanced=opt.val;
+      refreshCardEditDialog();
+    });
+    enhDiv.appendChild(b);
+  }
+}
+
+function refreshCardEditCost(){
+  const costEl=document.getElementById("cardEditCost");
+  const cost=cardEditState.cost;
+  const changes=[];
+  if(cardEditState.newSuit!==cardEditState.card.suit.id) changes.push(`maa ($${EDIT_COSTS.suit})`);
+  if(cardEditState.newRank!==cardEditState.card.rank.id) changes.push(`rank ($${EDIT_COSTS.rank})`);
+  if(cardEditState.newEnhanced!==cardEditState.card.enhanced){
+    if(cardEditState.newEnhanced===null) changes.push(`poista enhancement ($${EDIT_COSTS.enhanced_remove})`);
+    else changes.push(`enhancement ($${EDIT_COSTS.enhanced_upgrade})`);
+  }
+  if(changes.length===0){
+    costEl.textContent="Ei muutoksia valittu.";
+    costEl.style.color="var(--muted)";
+  } else {
+    costEl.textContent=`Muutokset: ${changes.join(", ")} — yhteensä $${cost}`;
+    costEl.style.color = S.money>=cost ? "var(--good)" : "var(--bad)";
+  }
+  document.getElementById("confirmCardEdit").disabled = !cardEditState.changed || S.money < cost;
+}
+
+function confirmCardEdit(){
+  if(!cardEditState) return;
+  const cost = cardEditState.cost;
+  if(!cardEditState.changed){ document.getElementById("cardEditDialog").close(); return; }
+  if(S.money < cost){ render("Raha ei riitä muutokseen."); return; }
+
+  const {idx, card} = cardEditState;
+  const newSuit = SUITS.find(s=>s.id===cardEditState.newSuit);
+  const newRank = RANKS.find(r=>r.id===cardEditState.newRank);
+  const newEnhanced = cardEditState.newEnhanced;
+
+  saveDeckSnapshot(S.money,
+    `Muokattu ${card.rank.id}${card.suit.sym} → ${newRank.id}${newSuit.sym}`);
+
+  S.money -= cost;
+
+  // Apply to hand card
+  S.hand[idx].suit = newSuit;
+  S.hand[idx].rank = newRank;
+  S.hand[idx].enhanced = newEnhanced;
+  S.hand[idx].baseKey = newRank.id + newSuit.id;
+
+  // Sync to masterDeck and current draw pile so the edited card never has an old copy left in S.deck.
+  syncMasterCard(S.hand[idx]);
+  S.deck = S.deck.map(c=>c.uid===S.hand[idx].uid ? cloneCard(S.hand[idx],false) : c);
+  S.discard = (S.discard||[]).map(c=>c.uid===S.hand[idx].uid ? cloneCard(S.hand[idx],false) : c);
+
+  document.getElementById("cardEditDialog").close();
+  cardEditState = null;
+  saveState();
+  render(`Kortti muokattu: ${newRank.id}${newSuit.sym}${newEnhanced?" ["+newEnhanced+"]":""}`);
+}
+
+function moveJoker(jokerId, dir){
+  const idx = S.jokers.findIndex(j=>j.id===jokerId);
+  if(idx<0) return;
+  const target = idx + dir;
+  if(target<0||target>=S.jokers.length) return;
+  [S.jokers[idx], S.jokers[target]] = [S.jokers[target], S.jokers[idx]];
+  saveState();
+  renderSide();
+}
+
+
+
+function rerollShop(){
+  if(!isShopActive()){
+    render("Reroll on käytössä vain kauppavaiheessa.");
+    return;
+  }
+  if(S.money < S.rerollCost){
+    render(`Raha ei riitä rerolliin ($${S.rerollCost}).`);
+    return;
+  }
+  clearUndoDeckEdit();
+  S.money -= S.rerollCost;
+  S.rerollCost += 2;
+  rollShop();
+  saveState();
+  render("Kauppa arvottu uudelleen.");
+}
+
+function continueToNextBlind(){
+  if(!isShopActive() || !S.pendingNextBlind){
+    render("Seuraavaan blindiin voi siirtyä vasta blindin voiton jälkeen.");
+    return;
+  }
+  nextBlind();
+}
+
+
+
+function updateActionButtons(){
+  const playBtn=document.getElementById("playBtn");
+  const discBtn=document.getElementById("discardBtn");
+  const removeBtn=document.getElementById("removeCardBtn");
+  const copyBtn=document.getElementById("copyCardBtn");
+  const editBtn=document.getElementById("editCardBtn");
+  const undoBtn=document.getElementById("undoDeckBtn");
+  const rerollBtn=document.getElementById("rerollBtn");
+  const nextBlindBtn=document.getElementById("nextBlindBtn");
+  const inShop = isShopActive();
+  const oneSelected = S.selected && S.selected.size === 1;
+
+  if(playBtn) playBtn.disabled=S.gameOver||S.animating||inShop;
+  if(discBtn) discBtn.disabled=S.gameOver||S.discardsLeft<=0||S.animating||inShop;
+  if(removeBtn) removeBtn.disabled=S.gameOver||S.animating||!inShop||!oneSelected||S.money<4||(S.masterDeck&&S.masterDeck.length<=20);
+  if(copyBtn) copyBtn.disabled=S.gameOver||S.animating||!inShop||!oneSelected||S.money<5||(S.masterDeck&&S.masterDeck.length>=80);
+  if(editBtn) editBtn.disabled=S.gameOver||S.animating||!inShop||!oneSelected;
+
+  if(undoBtn){
+    undoBtn.disabled=S.gameOver||S.animating||!inShop||!(S.deckHistory&&S.deckHistory.length);
+    undoBtn.textContent=`↩ Peru${S.deckHistory&&S.deckHistory.length?"":""}`;
+  }
+  if(rerollBtn){
+    rerollBtn.disabled=S.gameOver||S.animating||!inShop||S.money<S.rerollCost;
+    rerollBtn.textContent="Reroll $"+S.rerollCost;
+  }
+  if(nextBlindBtn) nextBlindBtn.disabled=S.gameOver||S.animating||!inShop||!S.pendingNextBlind;
+}
+
+
+
+function isShopActive(){
+  // The shop is active whenever the UI phase is shop.
+  // pendingNextBlind is only used for the "Seuraava blind" button, not for card/deck editing.
+  return S && S.phase === "shop";
+}
+
+
+// ---- RENDER ----
+
+function render(message){
+  document.getElementById("score").textContent=S.score.toLocaleString();
+  document.getElementById("target").textContent=S.target.toLocaleString();
+  document.getElementById("hands").textContent=S.handsLeft;
+  document.getElementById("discards").textContent=S.discardsLeft;
+  document.getElementById("money").textContent="$"+S.money;
+  document.getElementById("deckCount").textContent=S.masterDeck ? S.masterDeck.length : 52;
+  document.getElementById("shopMoney").textContent="$"+S.money;
+
+  renderBlindBar();
+  renderCards();
+  renderSide();
+  renderShop();
+
+  updateActionButtons();
+
+  if(message) document.getElementById("msg").textContent=message;
+
+  // Preview current selection
+  updatePreview();
+}
+
+function renderBlindBar(){
+  const names=["Small","Big","Boss"];
+  const colors=["small","big","boss"];
+  for(let i=0;i<3;i++){
+    const el=document.getElementById("bs"+i);
+    el.className="blind-step";
+    if(S.ante>1&&i<=2) el.classList.add("done");
+    if(i<S.blindIndex) el.classList.add("done");
+    else if(i===S.blindIndex) el.classList.add("active",colors[i]);
+  }
+  const anteLabel = S.ante <= 8 ? `Ante ${S.ante}/8` : `Endless – Ante ${S.ante}`;
+  document.getElementById("blindLabel").textContent=
+    `${anteLabel} – ${["Small Blind","Big Blind","Boss Blind"][S.blindIndex]}`;
+  const bossEl=document.getElementById("bossEffect");
+  if(S.blindIndex===2&&S.bossEffect){
+    bossEl.textContent="⚠ "+S.bossEffect.desc;
+  } else if(S.blindIndex<2&&S.bossEffect){
+    bossEl.textContent="Boss tulossa: "+S.bossEffect.desc;
+  } else {
+    bossEl.textContent="";
+  }
+}
+
+function renderCards(){
+  const container=document.getElementById("cards");
+  container.innerHTML="";
+  const boss=(S.phase==="play" && S.blindIndex===2)?S.bossEffect:null;
+  S.hand.forEach((card,i)=>{
+    const div=document.createElement("div");
+    let cls=`card ${card.suit.color}`;
+    if(S.selected.has(i)) cls+=" selected";
+    if(card.enhanced) cls+=" enhanced-"+card.enhanced;
+    // Boss debuff visual
+    let debuffed=false;
+    if(boss){
+      if(boss.suit && card.suit.id===boss.suit) debuffed=true;
+      if(boss.id==="b_debuff_face"&&card.rank.v>=11&&card.rank.v<=13) debuffed=true;
+      if(boss.id==="b_blind_draw") {
+        div.className=cls+(debuffed?" debuffed":"");
+        div.innerHTML=`<div class="corner">?</div><div style="font-size:34px">🂠</div><div class="corner bot">?</div>`;
+        div.addEventListener("click",()=>toggleSelect(i,div,container));
+        container.appendChild(div);
+        return;
+      }
+    }
+    if(debuffed) cls+=" debuffed";
+    div.className=cls;
+    const enhBadge=card.enhanced?`<span style="position:absolute;bottom:3px;left:50%;transform:translateX(-50%);font-size:9px;opacity:.7">${{steel:"🔩",gold:"💰",bonus:"✨",mult:"×",glass:"🪟",lucky:"🍀"}[card.enhanced]||""}</span>`:"";
+    div.innerHTML=`<div class="corner">${card.rank.id}<br>${card.suit.sym}</div><div>${card.suit.sym}</div><div class="corner bot">${card.rank.id}<br>${card.suit.sym}</div>${enhBadge}`;
+    div.addEventListener("click",()=>toggleSelect(i,div,container));
+    container.appendChild(div);
+  });
+}
+
+function toggleSelect(i, div, container){
+  if(S.animating) return;
+  if(S.selected.has(i)){
+    S.selected.delete(i);
+    div.classList.remove("selected");
+    div.style.transform="";
+  } else {
+    if(S.selected.size>=5){render("Voit valita enintään 5 korttia.");return;}
+    S.selected.add(i);
+    div.classList.add("selected");
+    div.style.transform="translateY(-12px)";
+  }
+  updatePreview();
+  updateActionButtons();
+}
+
+function updatePreview(){
+  const cards=selectedCards();
+  if(cards.length>=1&&cards.length<=5){
+    if(S.phase==="play" && S.blindIndex===2 && S.bossEffect?.id==="b_blind_draw"){
+      document.getElementById("scoreDisplay").style.display="none";
+      document.getElementById("msg").textContent="Sokea boss blind: kortit ja pisteet paljastuvat vasta kun pelaat käden.";
+      return;
+    }
+    const ev=evaluate(cards,S.hand,{commit:false});
+    const sd=document.getElementById("scoreDisplay");
+    sd.style.display="flex";
+    document.getElementById("sdChips").textContent=(ev.baseChips!==ev.chips?ev.baseChips+" → "+ev.chips:ev.chips)+" chips";
+    const fm=ev.finalMult%1===0?ev.finalMult:ev.finalMult.toFixed(2);
+    const xm=ev.xmult>1 ? ` (×${ev.xmult%1===0?ev.xmult:ev.xmult.toFixed(2)})` : "";
+    document.getElementById("sdMult").textContent=(ev.baseMult!==ev.finalMult?ev.baseMult+" → "+fm:fm)+" mult"+xm;
+    document.getElementById("sdTotal").textContent=ev.score.toLocaleString()+" p";
+    const lvl = ev.handLevel || 0;
+    const cls = lvl > 0 ? "hand-name levelled" : "hand-name";
+    document.getElementById("msg").innerHTML=`<span class="${cls}">${ev.type}${lvl>0?" (Lv"+lvl+")":""}</span>${lvl>0?'<span class="level-note">planeetta</span>':''}`;
+  } else {
+    document.getElementById("scoreDisplay").style.display="none";
+    document.getElementById("msg").textContent="Valitse 1–5 korttia.";
+  }
+}
+
+function renderSide(){
+  // Jokers
+  const jc=document.getElementById("jokers");
+  jc.innerHTML="";
+  document.getElementById("jokerCount").textContent=`(${S.jokers.length}/5)`;
+  S.jokers.forEach((j,idx)=>{
+    const d=document.createElement("div");
+    const jt = j.type || "add";
+    const icon = jt === "xmult" ? "×" : jt === "chips" ? "●" : jt === "special" ? "★" : "+";
+    d.className="joker type-"+jt;
+    const isFirst = idx===0;
+    const isLast = idx===S.jokers.length-1;
+    d.innerHTML=`<span class="joker-order">#${idx+1}</span><span class="joker-icon">${icon}</span>${j.name}<small>${j.desc}</small><button class="sell-btn">myy $${Math.ceil(j.cost/2)}</button><div class="move-btns"><button class="move-btn" data-dir="-1"${isFirst?" disabled":""}>◀</button><button class="move-btn" data-dir="1"${isLast?" disabled":""}>▶</button></div>`;
+    d.querySelector(".sell-btn").addEventListener("click",()=>sellJoker(j.id));
+    d.querySelectorAll(".move-btn").forEach(btn=>{
+      btn.addEventListener("click",()=>moveJoker(j.id, parseInt(btn.dataset.dir)));
+    });
+    jc.appendChild(d);
+  });
+
+  // Hand levels
+  const hl=document.getElementById("handLevels");
+  hl.innerHTML="";
+  for(const [name, lvl] of Object.entries(S.handLevels)){
+    const base=getHandBase(name);
+    const d=document.createElement("div");
+    d.className="hand-level"+(lvl>0?" leveled":"");
+    d.innerHTML=`<span class="hl-name">${name}</span><span class="hl-val" style="color:${lvl>0?"var(--chips)":"var(--muted)"}">${base.chips}c×${base.mult}m${lvl>0?" (Lv"+lvl+")":""}</span>`;
+    hl.appendChild(d);
+  }
+}
+
+function renderShop(){
+  const container=document.getElementById("shopItems");
+  const shopArea=document.getElementById("shopArea");
+  const phaseBadge=document.getElementById("phaseBadge");
+  const note=document.getElementById("shopPhaseNote");
+  const inShop = isShopActive();
+  shopArea.classList.toggle("locked", !inShop);
+  phaseBadge.textContent = inShop ? "KAUPPAVAIHE" : "PELIVAIHE";
+  note.textContent = inShop ? "Voit ostaa, myydä, käyttää tarotia, muokata pakkaa ja rerollata. Jatka painamalla Seuraava blind." : "Kauppa avautuu, kun voitat blindin.";
+  container.innerHTML="";
+  if(!S.shopItems||S.shopItems.length===0){
+    container.innerHTML=`<div style="color:var(--muted);font-size:13px;padding:8px">${inShop?"Kauppa on tyhjä. Voit rerollata tai jatkaa seuraavaan blindiin.":"Voita blind avataksesi kaupan."}</div>`;
+    return;
+  }
+  S.shopItems.forEach(item=>{
+    const d=document.createElement("div");
+    d.className="shop-item";
+    const typeLabel={joker:"Jokeri",planet:"Planeetta",tarot:"Tarot"}[item.itemType]||item.itemType;
+    const canBuy=inShop&&S.money>=item.cost&&(item.itemType!=="joker"||S.jokers.length<5);
+    d.innerHTML=`
+      <div class="item-type ${item.itemType}">${typeLabel}</div>
+      <div class="item-name">${item.name}</div>
+      <div class="item-desc">${item.desc}</div>
+      <button class="btn-${item.itemType==="joker"?"primary":item.itemType==="planet"?"planet":"secondary"}" 
+        ${canBuy?"":"disabled"} style="margin-top:4px;font-size:12px;padding:6px 10px">
+        Osta $${item.cost}
+      </button>
+    `;
+    d.querySelector("button").addEventListener("click",()=>buyItem(item));
+    container.appendChild(d);
+  });
+}
+
+
+function cardSortValue(card){
+  const suitOrder = {S:0,H:1,D:2,C:3};
+  return card.rank.v*10 + (suitOrder[card.suit.id] ?? 0);
+}
+
+function enhancedLabel(enh){
+  return {steel:"🔩",gold:"💰",bonus:"✨",mult:"×",glass:"🪟",lucky:"🍀"}[enh] || "";
+}
+
+
+function enhancementName(enh){
+  return {steel:"Steel",gold:"Gold",bonus:"Bonus",mult:"Mult",glass:"Glass",lucky:"Lucky"}[enh] || "";
+}
+
+function enhancementEffect(enh){
+  return {
+    steel:"+0.5× mult per steel-kortti kädessä",
+    gold:"+$3 kun kortti pisteyttää pelatussa kädessä",
+    bonus:"+30 chips kun kortti pisteyttää",
+    mult:"+4 mult kun kortti pisteyttää",
+    glass:"×2 mult kun kortti pisteyttää",
+    lucky:"25% mahdollisuus +20 mult ja 10% mahdollisuus +$5"
+  }[enh] || "";
+}
+
+function duplicateCount(card){
+  if(!S.masterDeck) return 1;
+  const key = card.rank.id + card.suit.id;
+  return S.masterDeck.filter(c=>(c.rank.id + c.suit.id)===key).length;
+}
+
+function getCardTooltip(card){
+  const parts = [];
+  const label = `${card.rank.id}${card.suit.sym}`;
+  parts.push(`<b>${label}</b>`);
+
+  if(card.enhanced){
+    parts.push(`${enhancedLabel(card.enhanced)} ${enhancementName(card.enhanced)}`);
+    parts.push(`<span class="muted">${enhancementEffect(card.enhanced)}</span>`);
+  }
+
+  const dup = duplicateCount(card);
+  if(dup > 1){
+    parts.push(`📄 Kopioita pakassa: ${dup}`);
+    parts.push(`<span class="muted">Tätä samaa rank+maa-korttia on pakassa useampi kappale.</span>`);
+  }
+
+  if(parts.length === 1){
+    parts.push(`<span class="muted">Tavallinen kortti</span>`);
+  }
+
+  return parts.join("<br>");
+}
+
+function showTooltip(html, x, y){
+  const el = document.getElementById("tooltip");
+  const dlg = document.getElementById("deckDialog");
+  if(!el || !dlg) return;
+  const r = dlg.getBoundingClientRect();
+  el.innerHTML = html;
+  const localX = x - r.left + 12;
+  const localY = y - r.top + 12;
+  el.style.left = Math.min(localX, Math.max(20, r.width - 250)) + "px";
+  el.style.top = Math.min(localY, Math.max(20, r.height - 120)) + "px";
+  el.style.display = "block";
+}
+
+function hideTooltip(){
+  const el = document.getElementById("tooltip");
+  if(el) el.style.display = "none";
+}
+
+
+function renderDeckViewer(){
+  const deck = [...(S.masterDeck || [])].sort((a,b)=>cardSortValue(a)-cardSortValue(b));
+  const summary = document.getElementById("deckSummary");
+  const list = document.getElementById("deckList");
+
+  const suits = {};
+  const ranks = {};
+  const exact = {};
+  const enh = {steel:0,gold:0,bonus:0,mult:0,glass:0,lucky:0};
+  for(const c of deck){
+    suits[c.suit.id] = (suits[c.suit.id]||0)+1;
+    ranks[c.rank.id] = (ranks[c.rank.id]||0)+1;
+    const exactKey = c.rank.id + c.suit.id;
+    exact[exactKey] = (exact[exactKey]||0)+1;
+    if(c.enhanced) enh[c.enhanced]=(enh[c.enhanced]||0)+1;
+  }
+
+  const suitText = SUITS.map(s=>`${s.sym} ${suits[s.id]||0}`).join(" · ");
+  const topRanks = Object.entries(ranks)
+    .sort((a,b)=>b[1]-a[1] || (RANKS.find(r=>r.id===b[0])?.v||0)-(RANKS.find(r=>r.id===a[0])?.v||0))
+    .slice(0,5)
+    .map(([r,n])=>`${r}×${n}`)
+    .join(" · ");
+  const exactDupes = Object.entries(exact)
+    .filter(([,n])=>n>1)
+    .sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0]))
+    .slice(0,6)
+    .map(([k,n])=>`${k.replace("S","♠").replace("H","♥").replace("D","♦").replace("C","♣")}×${n}`)
+    .join(" · ");
+  const enhText = `🔩 ${enh.steel||0} · 💰 ${enh.gold||0} · ✨ ${enh.bonus||0} · × ${enh.mult||0} · 🪟 ${enh.glass||0} · 🍀 ${enh.lucky||0}`;
+
+  summary.innerHTML = `
+    <div class="box"><b>${deck.length}</b><br>Korttia pakassa</div>
+    <div class="box"><b>${suitText}</b><br>Maat</div>
+    <div class="box"><b>${topRanks || "—"}</b><br>Yleisimmät rankit</div>
+    <div class="box"><b>${exactDupes || "—"}</b><br>Kopioidut kortit</div>
+    <div class="box"><b>${enhText}</b><br>Modatut kortit</div>
+    <div class="box"><b>${Object.values(exact).filter(n=>n>1).length}</b><br>Duplikaattityyppejä</div>
+  `;
+
+  list.innerHTML = "";
+  for(const c of deck){
+    const d=document.createElement("div");
+    const exactKey = c.rank.id + c.suit.id;
+    const dupeCount = exact[exactKey] || 1;
+    d.className="deck-card" + (dupeCount>1 ? " duplicate" : "") + (c.enhanced ? " modified" : "");
+    const color = c.suit.color === "red" ? "red" : "black";
+    d.innerHTML = `<span class="${color}">${c.rank.id}${c.suit.sym}</span><small>${enhancedLabel(c.enhanced)}</small>${dupeCount>1?`<span class="dupe-count">×${dupeCount}</span>`:""}`;
+    d.addEventListener("mousemove", (e)=>showTooltip(getCardTooltip(c), e.clientX, e.clientY));
+    d.addEventListener("mouseleave", hideTooltip);
+    d.addEventListener("touchstart", (e)=>{
+      const t = e.touches && e.touches[0] ? e.touches[0] : e;
+      showTooltip(getCardTooltip(c), t.clientX, t.clientY);
+    }, {passive:true});
+    d.addEventListener("touchend", ()=>setTimeout(hideTooltip, 1200), {passive:true});
+    list.appendChild(d);
+  }
+}
+
+function openDeckViewer(){
+  renderDeckViewer();
+  document.getElementById("deckDialog").showModal();
+}
+
+
+
+function showBlindWinDialog(reward){
+  const dlg = document.getElementById("blindWinDialog");
+  const text = document.getElementById("blindWinText");
+  const summary = document.getElementById("blindWinSummary");
+  if(!dlg || !text || !summary) return;
+
+  const blindName = ["Small Blind","Big Blind","Boss Blind"][S.blindIndex] || "Blind";
+  text.textContent = `${blindName} saavutettu. Nyt voit tehdä ostokset ennen seuraavaa blindia.`;
+  summary.innerHTML = `
+    <div class="box"><b>${S.score.toLocaleString()}</b><br>Pisteet</div>
+    <div class="box"><b>${S.target.toLocaleString()}</b><br>Tavoite</div>
+    <div class="box"><b>+$${reward}</b><br>Palkinto</div>
+    <div class="box"><b>$${S.money}</b><br>Raha nyt</div>
+  `;
+
+  if(typeof dlg.showModal === "function" && !dlg.open) dlg.showModal();
+}
+
+
+function showVictoryScreen(){
+  S.hasWonRun = true;
+  S.phase = "win";
+  S.pendingNextBlind = false;
+  saveState();
+  document.getElementById("winAnte").textContent = "Ante 8 Boss selvitetty!";
+  document.getElementById("winText").textContent = "Voitit runin. Voit jatkaa Endless-modeen, jossa targetit kasvavat loputtomasti.";
+  document.getElementById("winScreen").style.display="flex";
+}
+
+function continueEndless(){
+  clearUndoDeckEdit();
+  if(!S.hasWonRun && S.ante <= 8){
+    render("Endless avautuu vasta, kun Ante 8 Boss on voitettu.");
+    return;
+  }
+  hideScreens();
+  S.endless = true;
+  S.hasWonRun = true;
+  S.phase = "play";
+  S.pendingNextBlind = false;
+  if(S.ante < 9) S.ante = 9;
+  S.blindIndex = 0;
+  S.allTargets = getBlindTargets(S.ante);
+  S.target = S.allTargets[S.blindIndex];
+  S.score = 0;
+  S.handsLeft = 4;
+  S.discardsLeft = 3;
+  S.bossEffect = pickBossEffect();
+  S.deck = freshDrawDeck();
+  S.discard = [];
+  S.hand = draw(8);
+  S.selected.clear();
+  S.shopItems = [];
+  saveState();
+  render(`Endless mode alkaa – Ante ${S.ante} Small Blind. Tavoite: ${S.target.toLocaleString()}`);
+}
+
+
+// ---- UTILS ----
+
+function scorePopup(text, color="#6ee880"){
+  const el=document.createElement("div");
+  el.className="score-pop";
+  el.textContent=text;
+  el.style.color=color;
+  const rect=document.getElementById("cards").getBoundingClientRect();
+  el.style.left=(rect.left+rect.width/2-30)+"px";
+  el.style.top=(rect.top+rect.height/2)+"px";
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),900);
+}
+
+function delay(ms){return new Promise(r=>setTimeout(r,ms));}
+
+function hideScreens(){
+  document.getElementById("winScreen").style.display="none";
+  document.getElementById("loseScreen").style.display="none";
+}
+
+// ---- PERSISTENCE ----
+
+function saveState(){
+  try{
+    const toSave={
+      version:16,
+      ante:S.ante, blindIndex:S.blindIndex, score:S.score, target:S.target,
+      allTargets:S.allTargets, money:S.money, handsLeft:S.handsLeft,
+      phase:S.phase, pendingNextBlind:S.pendingNextBlind, rerollCost:S.rerollCost,
+      hasWonRun:!!S.hasWonRun, endless:!!S.endless,
+      discardsLeft:S.discardsLeft, jokerIds:S.jokers.map(j=>j.id),
+      jokerStacks:S.jokers.map(j=>j._stacks||0),
+      discardsUsed:S._discardsUsed||0,
+      handsPlayed:S._handsPlayed||0,
+      handLevels:S.handLevels, bossEffectId:S.bossEffect?.id||null,
+      hand:S.hand, deck:S.deck, discard:S.discard||[], masterDeck:S.masterDeck,
+      deckHistory:(S.deckHistory||[]).map(snap=>({
+        masterDeck:snap.masterDeck, deck:snap.deck, discard:snap.discard||[], hand:snap.hand, money:snap.money, desc:snap.desc
+      })),
+      shopItemIds:S.shopItems.map(i=>i.id)
+    };
+    localStorage.setItem("pokerjoker_state", JSON.stringify(toSave));
+  } catch(e){}
+}
+
+function loadState(){
+  try{
+    const raw=localStorage.getItem("pokerjoker_state");
+    if(!raw) return false;
+    const sv=JSON.parse(raw);
+    const targets=getBlindTargets(sv.ante);
+    const allJokers=[...ALL_JOKERS];
+    S={
+      ante:sv.ante, blindIndex:sv.blindIndex, score:sv.score,
+      target:sv.target, allTargets:sv.allTargets||targets,
+      money:sv.money, handsLeft:sv.handsLeft, discardsLeft:sv.discardsLeft,
+      phase:sv.phase||"play", pendingNextBlind:!!sv.pendingNextBlind, rerollCost:sv.rerollCost||2,
+      hasWonRun:!!sv.hasWonRun, endless:!!sv.endless,
+      masterDeck:sv.masterDeck&&sv.masterDeck.length?normalizeDeck(sv.masterDeck):makeDeck(),
+      deck:sv.deck&&sv.deck.length?normalizeDeck(sv.deck):[],
+      discard:sv.discard&&sv.discard.length?normalizeDeck(sv.discard):[],
+      hand:sv.hand?normalizeDeck(sv.hand):[],
+      deckHistory:(sv.deckHistory||[]).map(snap=>({
+        masterDeck:normalizeDeck(snap.masterDeck),
+        deck:normalizeDeck(snap.deck),
+        discard:normalizeDeck(snap.discard||[]),
+        hand:normalizeDeck(snap.hand),
+        money:snap.money,
+        desc:snap.desc||"Deck edit"
+      })),
+      selected:new Set(),
+      jokers:sv.jokerIds.map((id,i)=>{
+        const j=allJokers.find(j=>j.id===id);
+        if(!j) return null;
+        if(sv.jokerStacks&&sv.jokerStacks[i]) j._stacks=sv.jokerStacks[i];
+        return j;
+      }).filter(Boolean),
+      _discardsUsed:sv.discardsUsed||0,
+      _handsPlayed:sv.handsPlayed||0,
+      shopItems:(sv.shopItemIds||[]).map(id=>{
+        const j=ALL_JOKERS.find(x=>x.id===id);
+        if(j) return {...j,itemType:"joker"};
+        const p=ALL_PLANETS.find(x=>x.id===id);
+        if(p) return {...p,itemType:"planet"};
+        const t=ALL_TAROTS.find(x=>x.id===id);
+        if(t) return {...t,itemType:"tarot"};
+        return null;
+      }).filter(Boolean),
+      handLevels:sv.handLevels||{},
+      bossEffect:sv.bossEffectId?BOSS_EFFECTS.find(b=>b.id===sv.bossEffectId)||pickBossEffect():pickBossEffect(),
+      gameOver:false,
+      animating:false,
+    };
+    for(const k of Object.keys(BASE_HANDS)) if(!(k in S.handLevels)) S.handLevels[k]=0;
+    const masterIds = new Set(S.masterDeck.map(c=>c.uid));
+    S.deck = S.deck.filter(c=>masterIds.has(c.uid));
+    S.discard = (S.discard||[]).filter(c=>masterIds.has(c.uid));
+    S.hand = S.hand.filter(c=>masterIds.has(c.uid));
+    if(!S.deck.length && !S.discard.length) S.deck=freshDrawDeck();
+    if(!S.hand.length) S.hand=draw(8);
+    return true;
+  } catch(e){ return false; }
+}
+
+// ---- EVENT LISTENERS ----
+
+document.getElementById("playBtn").addEventListener("click",playHand);
+document.getElementById("discardBtn").addEventListener("click",discard);
+document.getElementById("removeCardBtn").addEventListener("click",removeSelectedCardFromDeck);
+document.getElementById("copyCardBtn").addEventListener("click",copySelectedCardToDeck);
+document.getElementById("editCardBtn").addEventListener("click",openCardEditDialog);
+document.getElementById("undoDeckBtn").addEventListener("click",undoDeckEdit);
+document.getElementById("rerollBtn").addEventListener("click",rerollShop);
+document.getElementById("nextBlindBtn").addEventListener("click",continueToNextBlind);
+document.getElementById("newBtn").addEventListener("click",()=>{if(confirm("Aloita uusi peli?")) newGame();});
+document.getElementById("helpBtn").addEventListener("click",()=>document.getElementById("help").showModal());
+document.getElementById("closeHelp").addEventListener("click",()=>document.getElementById("help").close());
+document.getElementById("deckStat").addEventListener("click",openDeckViewer);
+document.getElementById("closeDeck").addEventListener("click",()=>{ hideTooltip(); document.getElementById("deckDialog").close(); });
+document.getElementById("closeBlindWin").addEventListener("click",()=>document.getElementById("blindWinDialog").close());
+document.getElementById("continueEndlessBtn").addEventListener("click",continueEndless);
+document.getElementById("cancelCardEdit").addEventListener("click",()=>{cardEditState=null;document.getElementById("cardEditDialog").close();});
+document.getElementById("confirmCardEdit").addEventListener("click",confirmCardEdit);
+
+// Expose for inline onclick
+window.newGame=newGame;
+
+// ---- INIT ----
+if(!loadState()){
+  newGame();
+} else {
+  if(S.phase==="win"){
+    render("Peli ladattu. Run on voitettu.");
+    showVictoryScreen();
+  } else {
+    render("Peli ladattu. Jatka peliä!");
+  }
+}
+
+})();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => {
+      console.warn('Service worker registration failed:', err);
+    });
+  });
+}
+</script>
+</body>
+</html>
