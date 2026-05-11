@@ -938,7 +938,7 @@ const ALL_JOKERS = [
     }},
 
   // Miimikko: Kopioi vasemmalla olevan jokerin efektin (jos on).
-  {id:"j_mimic", name:"Miimikko", desc:"Kopioi vasemmalla olevan jokerin efektin.", cost:7, type:"special",
+  {id:"j_mimic", name:"Miimikko", desc:"Kopioi yläpuolella olevan jokerin efektin.", cost:7, type:"special",
     apply(ctx){
       const idx=S.jokers.findIndex(j=>j.id==="j_mimic");
       if(idx>0){
