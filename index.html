@@ -175,6 +175,22 @@
     .card.enhanced-mult{box-shadow:0 6px 14px rgba(255,107,135,.3)}
     .card.enhanced-glass{background:#eef7ff;border-color:#9fd9ff;box-shadow:0 6px 14px rgba(159,217,255,.28)}
     .card.enhanced-lucky{background:#fff7d7;border-color:#ffd166;box-shadow:0 6px 14px rgba(255,209,102,.28)}
+    .seal-badge{
+      position:absolute;
+      top:50%;
+      right:4px;
+      transform:translateY(-50%);
+      width:13px;
+      height:13px;
+      border-radius:50%;
+      border:1px solid rgba(0,0,0,.35);
+      box-shadow:0 0 0 1px rgba(255,255,255,.55), 0 1px 4px rgba(0,0,0,.25);
+      font-size:0;
+    }
+    .seal-red{background:#e53935}
+    .seal-blue{background:#2f80ed}
+    .seal-purple{background:#9b51e0}
+    .seal-gold{background:#f2c94c}
 
 
     .deck-tools{
@@ -697,6 +713,16 @@
   </div>
 </dialog>
 
+<dialog id="confirmJokerTradeDialog">
+  <h2 id="confirmJokerTradeTitle">Vahvista</h2>
+  <p id="confirmJokerTradeText"></p>
+  <div class="deck-summary" id="confirmJokerTradeSummary"></div>
+  <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end;flex-wrap:wrap">
+    <button type="button" class="btn-secondary" id="cancelJokerTrade">Peru</button>
+    <button type="button" class="btn-primary" id="okJokerTrade">OK</button>
+  </div>
+</dialog>
+
 <script>
 (() => {
 'use strict';
@@ -751,6 +777,37 @@ function isFlushHandType(type){
 }
 function isStraightHandType(type){
   return ["Straight","Straight Flush","Royal Flush"].includes(type);
+}
+
+const SEALS = ["red","blue","purple","gold"];
+function sealIcon(seal){
+  return {red:"🔴",blue:"🔵",purple:"🟣",gold:"🟡"}[seal] || "";
+}
+function sealName(seal){
+  return {red:"Red Seal",blue:"Blue Seal",purple:"Purple Seal",gold:"Gold Seal"}[seal] || "";
+}
+function sealEffect(seal){
+  return {
+    red:"Pisteyttävä kortti triggeröityy kahdesti.",
+    blue:"Jos kortti jää käteen pelatun käden jälkeen, satunnainen käsitaso nousee +1.",
+    purple:"Jos kortti vaihdetaan pois discardilla, seuraavaan kauppaan lisätään satunnainen tarot.",
+    gold:"Kun kortti pisteyttää, saat +$3."
+  }[seal] || "";
+}
+function randomSeal(){
+  return SEALS[Math.floor(Math.random()*SEALS.length)];
+}
+function randomPlanetUpgrade(){
+  const hands=Object.keys(BASE_HANDS);
+  const hand=hands[Math.floor(Math.random()*hands.length)];
+  S.handLevels[hand]=(S.handLevels[hand]||0)+1;
+  return hand;
+}
+function addRandomTarotToShop(){
+  if(!S.shopItems) S.shopItems=[];
+  const t=ALL_TAROTS[Math.floor(Math.random()*ALL_TAROTS.length)];
+  S.shopItems.push({...t,itemType:"tarot"});
+  return t;
 }
 
 // Joker types: add = +mult, xmult = ×mult, chips = +chips, special
@@ -810,19 +867,19 @@ const ALL_JOKERS = [
 
   // ── KASVAVAT JOKERIT (kertyvät pelin aikana) ──────────────────────────────
   // Leimattu Jokeri: +1 mult aina kun voitat blindin. Vastaava Balatrossa: Misprint/Runner-tyyli.
-  {id:"j_stamp", name:"Leimattu Jokeri", desc:"+1 mult aina kun voitat blindin (nyt: +N mult).", cost:6, type:"add",
+  {id:"j_stamp", name:"Leimattu Jokeri", desc:"+1 mult aina kun voitat blindin. Nyt: +0 mult.", cost:6, type:"add",
     _stacks:0,
     apply(ctx){ ctx.mult+=this._stacks; if(this._stacks) ctx.log.push("+"+this._stacks+" mult leimoista"); },
     onBlindWin(){ this._stacks=(this._stacks||0)+1; }},
 
   // Keräilijä: +3 chips aina kun ostat jokerin.
-  {id:"j_collector", name:"Keräilijä", desc:"+3 chips per ostettu jokeri (nyt: +N chips).", cost:5, type:"chips",
+  {id:"j_collector", name:"Keräilijä", desc:"+3 chips per ostettu jokeri. Nyt: +0 chips.", cost:5, type:"chips",
     _stacks:0,
     apply(ctx){ ctx.chips+=this._stacks; if(this._stacks) ctx.log.push("+"+this._stacks+" chips keräilystä"); },
     onJokerBought(){ this._stacks=(this._stacks||0)+3; }},
 
   // Vanha Käsi: +2 mult aina kun pelaat High Cardin tai Pairin.
-  {id:"j_old_hand", name:"Vanha Käsi", desc:"+2 mult aina kun pelaat High Card tai Pair (kumulatiivinen). Nyt: +N.", cost:5, type:"add",
+  {id:"j_old_hand", name:"Vanha Käsi", desc:"+2 mult aina kun pelaat High Card tai Pair. Nyt: +0 mult.", cost:5, type:"add",
     _stacks:0,
     apply(ctx){
       ctx.mult+=this._stacks;
@@ -831,7 +888,7 @@ const ALL_JOKERS = [
     }},
 
   // Suuriruhtinas: +4 mult aina kun pelaat Five of a Kind, Flush House tai Flush Five.
-  {id:"j_grand_duke", name:"Suuriruhtinas", desc:"+4 mult per erikoiskäsi (Five of a Kind jne.). Nyt: +N.", cost:8, type:"add",
+  {id:"j_grand_duke", name:"Suuriruhtinas", desc:"+4 mult per erikoiskäsi (Five of a Kind, Flush House tai Flush Five). Nyt: +0 mult.", cost:8, type:"add",
     _stacks:0,
     apply(ctx){
       ctx.mult+=this._stacks;
@@ -967,6 +1024,101 @@ const ALL_JOKERS = [
     apply(ctx){ const n=ctx.cards.filter(c=>c.enhanced==="lucky").length; if(ctx.commit&&n){ S.money+=n*2; ctx.log.push("+$"+(n*2)+" lucky-korteista"); } }},
   {id:"j_short_fuse", name:"Lyhyt Sytytyslanka", desc:"Jos tämä on blindin ensimmäinen pelattu käsi: ×2 mult.", cost:6, type:"xmult",
     apply(ctx){ if(ctx.wasFirstHand){ ctx.xmult*=2; ctx.log.push("×2 mult ensimmäisestä kädestä"); } }},
+
+  // ── RANKKI-POHJAISET ─────────────────────────────────────────────────────
+  {id:"j_even", name:"Parillinen Jokeri", desc:"+2 mult per parillinen numerokortti (2,4,6,8,10) pisteyttävässä kädessä.", cost:4, type:"add",
+    apply(ctx){
+      const n=ctx.cards.filter(c=>c.rank.v<=10&&c.rank.v%2===0).length;
+      if(n){ ctx.mult+=n*2; ctx.log.push("+"+(n*2)+" mult parillisista"); }
+    }},
+
+  {id:"j_high_flush", name:"Kympin Kuningas", desc:"Straight tai Flush jossa 10/J/Q/K: +40 chips.", cost:5, type:"chips",
+    apply(ctx){
+      const isStr=isStraightHandType(ctx.type), isFl=isFlushHandType(ctx.type);
+      if(isStr||isFl){
+        const hasFace=ctx.allCards.some(c=>c.rank.v>=10&&c.rank.v<=13);
+        if(hasFace){ ctx.chips+=40; ctx.log.push("+40 chips kympistä/kuvasta"); }
+      }
+    }},
+
+  {id:"j_low_flush", name:"Matala Flush", desc:"Flush jossa korkein kortti ≤9: ×2.5 mult.", cost:7, type:"xmult",
+    apply(ctx){
+      if(isFlushHandType(ctx.type)&&ctx.allCards.length===5){
+        const maxV=Math.max(...ctx.allCards.map(c=>c.rank.v));
+        if(maxV<=9){ ctx.xmult*=2.5; ctx.log.push("×2.5 mult matalasta flushista"); }
+      }
+    }},
+
+  // ── KASVAVAT: RUN-TASON KUMULAATIO ───────────────────────────────────────
+  {id:"j_round_counter", name:"Kierroslaskuri", desc:"+2 chips per pelattu käsi koko runissa. Nyt: +0 chips.", cost:6, type:"chips",
+    _stacks:0,
+    apply(ctx){
+      // stacks päivitetään pisteytyksen jälkeen onHandPlayed-koukkuun
+      if(this._stacks){ ctx.chips+=this._stacks; ctx.log.push("+"+this._stacks+" chips kierroksista"); }
+    },
+    onHandPlayed(){ this._stacks=(this._stacks||0)+2; }},
+
+  {id:"j_old_dog", name:"Vanha Koira", desc:"+1 mult aina kun discard sisältää ässän. Nyt: +0 mult.", cost:5, type:"add",
+    _stacks:0,
+    apply(ctx){
+      if(this._stacks){ ctx.mult+=this._stacks; ctx.log.push("+"+this._stacks+" mult ässädiscardista"); }
+    },
+    onDiscard(discardedCards){
+      const aces=discardedCards.filter(c=>c.rank.v===14).length;
+      if(aces) this._stacks=(this._stacks||0)+aces;
+    }},
+
+  {id:"j_hungry", name:"Nälkäinen Jokeri", desc:"Kun myyt jokerin: +8 mult pysyvästi. Nyt: +0 mult.", cost:6, type:"add",
+    _stacks:0,
+    apply(ctx){
+      if(this._stacks){ ctx.mult+=this._stacks; ctx.log.push("+"+this._stacks+" mult myydyistä jokereista"); }
+    },
+    onJokerSold(){ this._stacks=(this._stacks||0)+8; }},
+
+  // ── PAKKASYNERGIAT ───────────────────────────────────────────────────────
+  {id:"j_empty_hand", name:"Hoikka Peli", desc:"Jos pakassa alle 40 korttia: ×2 mult.", cost:6, type:"xmult",
+    apply(ctx){
+      if((S.masterDeck||[]).length<40){ ctx.xmult*=2; ctx.log.push("×2 mult hoikasta pelistä"); }
+    }},
+
+  {id:"j_full_stock", name:"Täysi Varasto", desc:"Jos pakassa yli 60 korttia: +8 mult.", cost:5, type:"add",
+    apply(ctx){
+      if((S.masterDeck||[]).length>60){ ctx.mult+=8; ctx.log.push("+8 mult isosta pakasta"); }
+    }},
+
+  // ── ENHANCEMENT-SYNERGIAT ────────────────────────────────────────────────
+  {id:"j_alchemist", name:"Alchimisti", desc:"+15 mult per erilainen enhancement kädessä (max +75).", cost:7, type:"add",
+    apply(ctx){
+      const types=new Set((ctx.fullHand||[]).map(c=>c.enhanced).filter(Boolean));
+      const bonus=Math.min(75,types.size*15);
+      if(bonus){ ctx.mult+=bonus; ctx.log.push("+"+bonus+" mult "+types.size+" enhancementistä"); }
+    }},
+
+  {id:"j_glass_merchant", name:"Lasikauppias", desc:"Pisteyttävä glass-kortti antaa myös +10 chips (×2 mult lisäksi).", cost:6, type:"chips",
+    apply(ctx){
+      const n=ctx.cards.filter(c=>c.enhanced==="glass").length;
+      if(n){ ctx.chips+=n*10; ctx.log.push("+"+(n*10)+" chips lasista"); }
+    }},
+
+  // ── TILANNEKOHTAISET ─────────────────────────────────────────────────────
+  {id:"j_ante_bonus", name:"Ante-juhla", desc:"+5 mult × nykyinen ante-numero.", cost:5, type:"add",
+    apply(ctx){
+      const bonus=(S.ante||1)*5;
+      ctx.mult+=bonus; ctx.log.push("+"+bonus+" mult antesta "+S.ante);
+    }},
+
+  {id:"j_bankrupt", name:"Konkurssi", desc:"Jos rahaa on $0: ×4 mult.", cost:8, type:"xmult",
+    apply(ctx){
+      if(S.money===0){ ctx.xmult*=4; ctx.log.push("×4 mult konkurssista"); }
+    }},
+
+  {id:"j_double_agent", name:"Kaksoisagentti", desc:"+12 mult jos käsityyppi on sama kuin edellinen pelattu käsi.", cost:6, type:"add",
+    apply(ctx){
+      if(S._lastHandType&&S._lastHandType===ctx.type){
+        ctx.mult+=12; ctx.log.push("+12 mult toistosta ("+ctx.type+")");
+      }
+      if(ctx.commit) S._lastHandType=ctx.type;
+    }},
 ];
 
 // Tarot cards: modify individual cards in hand
@@ -999,6 +1151,22 @@ const ALL_TAROTS = [
     apply(card){ card.rank=RANKS.find(r=>r.id==="10"); card.baseKey=card.rank.id+card.suit.id; }},
   {id:"t_copy", name:"Peili", desc:"Kopioi valitun kortin pysyvästi pakkaan.", cost:5, special:"copy"},
   {id:"t_destroy", name:"Tuho", desc:"Poistaa valitun kortin pysyvästi pakasta.", cost:4, special:"destroy"},
+
+  // ── SEAL-TAROTIT ───────────────────────────────────────────────────────
+  {id:"t_seal_red", name:"Punainen sinetti", desc:"Lisää valittuun korttiin Red Sealin: pisteyttävä kortti triggeröityy kahdesti.", cost:5, seal:"red"},
+  {id:"t_seal_blue", name:"Sininen sinetti", desc:"Lisää valittuun korttiin Blue Sealin: jos kortti jää käteen, satunnainen käsitaso nousee +1.", cost:5, seal:"blue"},
+  {id:"t_seal_purple", name:"Violetti sinetti", desc:"Lisää valittuun korttiin Purple Sealin: jos kortti vaihdetaan pois discardilla, seuraavaan kauppaan lisätään satunnainen tarot.", cost:5, seal:"purple"},
+  {id:"t_seal_gold", name:"Kultainen sinetti", desc:"Lisää valittuun korttiin Gold Sealin: pisteyttäessä saat +$3.", cost:5, seal:"gold"},
+  {id:"t_seal_random", name:"Satunnainen sinetti", desc:"Lisää valittuun korttiin satunnaisen sealin.", cost:4, seal:"random"},
+
+  // ── MULTI-KORTTI TAROTIT ────────────────────────────────────────────────
+  // Nämä käyttävät special:"multi_*" — buyItem käsittelee ne erikseen
+  {id:"t_queen", name:"Kuningatar", desc:"Muuttaa kaikki valitun maan kortit kädessä Bonus-korteiksi (+30 chips). Valitse 1 kortti maan valitsemiseksi.", cost:6, special:"multi_suit_bonus"},
+  {id:"t_emperor", name:"Keisari", desc:"Muuttaa kaikki kuvakortit (J/Q/K) kädessä Mult-korteiksi (+4 mult).", cost:6, special:"multi_face_mult"},
+  {id:"t_star", name:"Tähti", desc:"Muuttaa 1–3 valittua korttia Steel-korteiksi kerralla.", cost:5, special:"multi_steel"},
+  {id:"t_world", name:"Maailma", desc:"Vaihtaa kahden valitun kortin maat keskenään. Valitse täsmälleen 2 korttia.", cost:4, special:"multi_swap_suits"},
+  {id:"t_wheel", name:"Pyörä", desc:"Hylkää kaikki käden kortit ja nosta uudet. Ilmainen super-discard.", cost:5, special:"multi_redraw"},
+  {id:"t_pope", name:"Paavi", desc:"Antaa +1 käyttökerran seuraavaan blindiin.", cost:5, special:"multi_extra_hand"},
 ];
 
 // Planet cards: upgrade hand levels
@@ -1022,6 +1190,9 @@ const ALL_PLANETS = [
   {id:"p_vega",     name:"Vega",       hand:"Straight",         desc:"+30 chips, +3 mult Suoralle.", cost:4},
   {id:"p_andromeda",name:"Andromeda",  hand:"Flush",            desc:"+15 chips, +2 mult Flushille.", cost:4},
   {id:"p_nova",     name:"Nova",       hand:"Five of a Kind",   desc:"+35 chips, +3 mult Five of a Kindille.", cost:6},
+  // ── UUDET PLANEETAT ──────────────────────────────────────────────────────
+  {id:"p_galaxy",   name:"Galaksi",    hand:"_all",             desc:"Nostaa KAIKKIA käsitasoja +1 kerralla.", cost:12},
+  {id:"p_blackhole",name:"Musta Aukko",hand:"_sf_rf",           desc:"+40 chips, +4 mult Straight Flush ja Royal Flush.", cost:8},
 ];
 
 // Boss blind effects
@@ -1076,6 +1247,7 @@ function cloneCard(card, newUid=false){
     suit,
     rank,
     enhanced: card.enhanced || null,
+    seal: card.seal || null,
     uid,
     baseKey: card.baseKey || (rank.id+suit.id),
     key: uid
@@ -1170,9 +1342,13 @@ function newGame(){
     animating:false,
     deckHistory:[],
     _handsPlayed:0,
+    extraHandsNextBlind:0,
   };
   // Reset growing joker stacks from previous run
   for(const j of ALL_JOKERS) if('_stacks' in j) j._stacks=0;
+  S._lastHandType=null;
+  S._discardsUsed=0;
+  S._handsPlayed=0;
   // init hand levels
   for(const k of Object.keys(BASE_HANDS)) S.handLevels[k]=0;
   S.bossEffect = pickBossEffect();
@@ -1217,6 +1393,10 @@ function nextBlind(){
   if(S.bossEffect && S.blindIndex===2){
     if(S.bossEffect.id==="b_less_hands") S.handsLeft=3;
     if(S.bossEffect.id==="b_less_disc") S.discardsLeft=0;
+  }
+  if(S.extraHandsNextBlind){
+    S.handsLeft += S.extraHandsNextBlind;
+    S.extraHandsNextBlind = 0;
   }
   S.deck=freshDrawDeck();
   S.discard=[];
@@ -1301,30 +1481,39 @@ function evaluate(playCards, allHand, opts={}){
   const boss = (S.phase==="play" && S.blindIndex===2) ? S.bossEffect : null;
 
   const glassBreaks=[];
-  for(const c of scoringCards){
+  const sealLog=[];
+  function scoreOneCard(c, retrigger=false){
     if(boss){
-      if(boss.suit && c.suit.id===boss.suit) continue;
-      if(boss.id==="b_debuff_face"&&c.rank.v>=11&&c.rank.v<=13) continue;
+      if(boss.suit && c.suit.id===boss.suit) return;
+      if(boss.id==="b_debuff_face"&&c.rank.v>=11&&c.rank.v<=13) return;
     }
     chips += c.rank.chips;
     if(c.enhanced==="bonus") chips+=30;
     if(c.enhanced==="mult") mult+=4;
     if(c.enhanced==="glass"){
       xmult*=2;
-      if(opts.commit && Math.random()<0.20) glassBreaks.push(c.uid);
+      if(opts.commit && !retrigger && Math.random()<0.20) glassBreaks.push(c.uid);
     }
     if(c.enhanced==="lucky" && opts.commit){
       if(Math.random()<0.25){ mult+=20; }
       if(Math.random()<0.10){ S.money+=5; }
     }
     if(c.enhanced==="gold" && opts.commit){ S.money+=3; }
+    if(c.seal==="gold" && opts.commit){ S.money+=3; if(!retrigger) sealLog.push("+$3 Gold Seal"); }
+  }
+  for(const c of scoringCards){
+    scoreOneCard(c,false);
+    if(c.seal==="red"){
+      scoreOneCard(c,true);
+      sealLog.push("Red Seal retrigger");
+    }
   }
   // Steel cards in full hand (even non-played).
   // Linear scaling avoids the old hard cap where 3+ steel cards all felt identical.
   const steelCount = allHand.filter(c=>c.enhanced==="steel").length;
   if(steelCount) xmult *= (1 + 0.5 * steelCount);
 
-  const ctx={type,chips,mult,xmult,cards:scoringCards,allCards:playCards,fullHand:allHand,commit:!!opts.commit,wasLastHand: opts.wasLastHand ?? (S.phase==="play" && S.handsLeft===1),wasFirstHand:!!opts.wasFirstHand,glassBreaks,log:[]};
+  const ctx={type,chips,mult,xmult,cards:scoringCards,allCards:playCards,fullHand:allHand,commit:!!opts.commit,wasLastHand: opts.wasLastHand ?? (S.phase==="play" && S.handsLeft===1),wasFirstHand:!!opts.wasFirstHand,glassBreaks,log:sealLog};
   // Apply jokers in order
   for(const j of S.jokers) j.apply(ctx);
   const finalMult = ctx.mult * ctx.xmult;
@@ -1383,6 +1572,8 @@ async function playHand(){
   S.handsLeft--;
   S._handsPlayed=(S._handsPlayed||0)+1;
   const ev=evaluate(cards, S.hand, {commit:true, wasLastHand, wasFirstHand});
+  // Fire onHandPlayed after scoring so preview and committed score stay consistent.
+  for(const j of S.jokers){ if(typeof j.onHandPlayed==="function") j.onHandPlayed(); }
   S.score+=ev.score;
 
   // Gold cards money was applied in evaluate
@@ -1425,6 +1616,14 @@ async function playHand(){
     }
   }
   S.selected.clear();
+
+  // Blue Seal: jos kortti jäi käteen pelatun käden jälkeen, saat satunnaisen planet-upgraden.
+  const blueHeld = S.hand.filter(c=>c.seal==="blue");
+  const blueUpgrades=[];
+  if(blueHeld.length){
+    for(const c of blueHeld){ blueUpgrades.push(randomPlanetUpgrade()); }
+  }
+
   S.hand.push(...draw(8-S.hand.length));
   saveState();
 
@@ -1476,14 +1675,21 @@ function discard(){
   if(sel.length<1){render("Valitse vaihdettavat kortit.");return;}
   S.discardsLeft--;
   S._discardsUsed=(S._discardsUsed||0)+1;
+  const discardedCards=[];
   for(const i of sel){
     const [card] = S.hand.splice(i,1);
-    if(card) S.discard.push(cloneCard(card,false));
+    if(card){ S.discard.push(cloneCard(card,false)); discardedCards.push(card); }
+  }
+  // Fire onDiscard for jokers that react to discarded cards (e.g. Vanha Koira)
+  for(const j of S.jokers){ if(typeof j.onDiscard==="function") j.onDiscard(discardedCards); }
+  const purpleCount = discardedCards.filter(c=>c.seal==="purple").length;
+  if(purpleCount){
+    for(let k=0;k<purpleCount;k++){ addRandomTarotToShop(); }
   }
   S.selected.clear();
   S.hand.push(...draw(8-S.hand.length));
   saveState();
-  render("Kortit vaihdettu.");
+  render(purpleCount ? `Kortit vaihdettu. Purple Seal lisäsi ${purpleCount} tarot-korttia seuraavaan kauppaan.` : "Kortit vaihdettu.");
 }
 
 function clearSelectedCards(){
@@ -1501,27 +1707,46 @@ function buyItem(item){
   if(S.money<item.cost){render("Raha ei riitä.");return;}
   if(item.itemType==="joker"){
     if(S.jokers.length>=5){render("Jokeripaikat täynnä (max 5).");return;}
-    clearUndoDeckEdit();
-    S.money-=item.cost;
-    S.jokers.push(item);
-    // Fire onJokerBought for Keräilijä and similar
-    for(const j of S.jokers){ if(typeof j.onJokerBought==="function") j.onJokerBought(); }
-    S.shopItems=S.shopItems.filter(i=>i.id!==item.id);
-    saveState();
-    render("Ostit jokerin: "+item.name);
+    openJokerTradeConfirm("buy", item);
+    return;
   } else if(item.itemType==="planet"){
     clearUndoDeckEdit();
     S.money-=item.cost;
-    S.handLevels[item.hand]=(S.handLevels[item.hand]||0)+1;
-    S.shopItems=S.shopItems.filter(i=>i.id!==item.id);
-    saveState();
-    const hb = getHandBase(item.hand);
-    render(`${item.name}: ${item.hand} nousi tasolle ${S.handLevels[item.hand]} → ${hb.chips} chips × ${hb.mult} mult`);
+    // Special planets
+    if(item.hand==="_all"){
+      for(const k of Object.keys(S.handLevels)) S.handLevels[k]=(S.handLevels[k]||0)+1;
+      S.shopItems=S.shopItems.filter(i=>i.id!==item.id);
+      saveState();
+      render(`${item.name}: kaikki käsitasot +1!`);
+    } else if(item.hand==="_sf_rf"){
+      S.handLevels["Straight Flush"]=(S.handLevels["Straight Flush"]||0)+1;
+      S.handLevels["Royal Flush"]=(S.handLevels["Royal Flush"]||0)+1;
+      S.shopItems=S.shopItems.filter(i=>i.id!==item.id);
+      saveState();
+      const sf=getHandBase("Straight Flush"), rf=getHandBase("Royal Flush");
+      render(`${item.name}: SF Lv${S.handLevels["Straight Flush"]} (${sf.chips}×${sf.mult}), RF Lv${S.handLevels["Royal Flush"]} (${rf.chips}×${rf.mult})`);
+    } else {
+      S.handLevels[item.hand]=(S.handLevels[item.hand]||0)+1;
+      S.shopItems=S.shopItems.filter(i=>i.id!==item.id);
+      saveState();
+      const hb = getHandBase(item.hand);
+      render(`${item.name}: ${item.hand} nousi tasolle ${S.handLevels[item.hand]} → ${hb.chips} chips × ${hb.mult} mult`);
+    }
   } else if(item.itemType==="tarot"){
     if(S.hand.length===0){render("Kädessä ei ole kortteja.");return;}
-    if(S.selected.size!==1){render("Valitse ensin täsmälleen yksi kortti, johon tarot käytetään.");return;}
-    const sel=[...S.selected][0];
-    if(!S.hand[sel]){render("Korttia ei löytynyt.");return;}
+    // Multi-tarots have different selection requirements
+    const isMulti = item.special && item.special.startsWith("multi_");
+    const noSelNeeded = ["multi_face_mult","multi_redraw","multi_extra_hand"].includes(item.special);
+    const twoSelNeeded = item.special==="multi_swap_suits";
+    const upToThree = item.special==="multi_steel";
+    const oneSelNeeded = item.special==="multi_suit_bonus";
+    if(!noSelNeeded && !isMulti && S.selected.size!==1){render("Valitse ensin täsmälleen yksi kortti, johon tarot käytetään.");return;}
+    if(oneSelNeeded && S.selected.size!==1){render("Kuningatar: valitse täsmälleen 1 kortti maan valitsemiseksi.");return;}
+    if(twoSelNeeded && S.selected.size!==2){render("Maailma: valitse täsmälleen 2 korttia.");return;}
+    if(upToThree && (S.selected.size<1 || S.selected.size>3)){render("Tähti: valitse 1–3 korttia.");return;}
+    if(!noSelNeeded && !isMulti && !S.hand[[...S.selected][0]]){render("Korttia ei löytynyt.");return;}
+    const sel = S.selected.size>0 ? [...S.selected][0] : 0;
+    if((oneSelNeeded || (!noSelNeeded && !isMulti)) && !S.hand[sel]){render("Korttia ei löytynyt.");return;}
     clearUndoDeckEdit();
     S.money-=item.cost;
     if(item.special==="copy"){
@@ -1537,6 +1762,50 @@ function buyItem(item){
       S.hand.splice(sel,1);
       S.selected.clear();
       S.hand.push(...draw(8-S.hand.length));
+    } else if(item.special==="multi_suit_bonus"){
+      // Kuningatar: muuttaa kaikki valitun maan kortit kädessä Bonus-korteiksi
+      const targetSuit = S.hand[sel].suit.id;
+      let n=0;
+      S.hand.forEach(c=>{ if(c.suit.id===targetSuit){ c.enhanced="bonus"; syncMasterCard(c); n++; } });
+      render(`Kuningatar: ${n} ${targetSuit}-korttia muutettu Bonus-korteiksi.`);
+    } else if(item.special==="multi_face_mult"){
+      // Keisari: kaikki J/Q/K kädessä → Mult
+      let n=0;
+      S.hand.forEach(c=>{ if(c.rank.v>=11&&c.rank.v<=13){ c.enhanced="mult"; syncMasterCard(c); n++; } });
+      render(`Keisari: ${n} kuvakorttia muutettu Mult-korteiksi.`);
+    } else if(item.special==="multi_steel"){
+      // Tähti: 1–3 valittua korttia → Steel (käytetään valituista, sel = yksi niistä)
+      const targets = [...S.selected].slice(0,3);
+      targets.forEach(idx=>{ if(S.hand[idx]){ S.hand[idx].enhanced="steel"; syncMasterCard(S.hand[idx]); } });
+      S.selected.clear();
+      render(`Tähti: ${targets.length} korttia muutettu Steel-korteiksi.`);
+    } else if(item.special==="multi_swap_suits"){
+      // Maailma: vaatii tasan 2 valittua korttia
+      if(S.selected.size!==2){ render("Maailma: valitse täsmälleen 2 korttia."); S.money+=item.cost; return; }
+      const [i1,i2]=[...S.selected];
+      const s1=S.hand[i1].suit, s2=S.hand[i2].suit;
+      S.hand[i1].suit=s2; S.hand[i1].baseKey=S.hand[i1].rank.id+s2.id; syncMasterCard(S.hand[i1]);
+      S.hand[i2].suit=s1; S.hand[i2].baseKey=S.hand[i2].rank.id+s1.id; syncMasterCard(S.hand[i2]);
+      S.selected.clear();
+      render(`Maailma: ${S.hand[i1].rank.id}${s2.sym} ↔ ${S.hand[i2].rank.id}${s1.sym}`);
+    } else if(item.special==="multi_redraw"){
+      // Pyörä: hylkää kaikki ja nosta uudet
+      S.hand.forEach(c=>S.discard.push(cloneCard(c,false)));
+      S.hand=[];
+      S.selected.clear();
+      S.hand.push(...draw(8));
+      render("Pyörä: kaikki kortit vaihdettu!");
+    } else if(item.special==="multi_extra_hand"){
+      // Paavi: kaupassa käytettynä bonus siirtyy seuraavaan blindiin.
+      S.extraHandsNextBlind=(S.extraHandsNextBlind||0)+1;
+      render(`Paavi: seuraavaan blindiin +1 käyttökerta.`);
+    } else if(item.seal){
+      const seal = item.seal==="random" ? randomSeal() : item.seal;
+      S.hand[sel].seal = seal;
+      syncMasterCard(S.hand[sel]);
+      S.deck = S.deck.map(c=>c.uid===S.hand[sel].uid ? cloneCard(S.hand[sel],false) : c);
+      S.discard = (S.discard||[]).map(c=>c.uid===S.hand[sel].uid ? cloneCard(S.hand[sel],false) : c);
+      render(`${item.name}: ${cardLabel(S.hand[sel])} sai ${sealName(seal)} -sinetin.`);
     } else {
       item.apply(S.hand[sel]);
       syncMasterCard(S.hand[sel]);
@@ -1555,17 +1824,98 @@ function sellJoker(jokerId){
   if(!isShopActive()){render("Jokereita voi myydä vain kauppavaiheessa.");return;}
   const idx=S.jokers.findIndex(j=>j.id===jokerId);
   if(idx<0) return;
-  const j=S.jokers[idx];
-  clearUndoDeckEdit();
-  const val=Math.ceil(j.cost/2);
-  S.money+=val;
-  S.jokers.splice(idx,1);
-  saveState();
-  render(`Myit ${j.name} → +$${val}`);
-  renderSide();
-  document.getElementById("money").textContent="$"+S.money;
+  openJokerTradeConfirm("sell", S.jokers[idx]);
 }
 
+
+
+function openJokerTradeConfirm(mode, joker){
+  if(!joker) return;
+  const dlg=document.getElementById("confirmJokerTradeDialog");
+  const title=document.getElementById("confirmJokerTradeTitle");
+  const text=document.getElementById("confirmJokerTradeText");
+  const summary=document.getElementById("confirmJokerTradeSummary");
+  const okBtn=document.getElementById("okJokerTrade");
+  if(!dlg||!title||!text||!summary||!okBtn) return;
+
+  const sellValue=Math.ceil((joker.cost||0)/2);
+  pendingJokerTrade={mode, jokerId:joker.id};
+
+  if(mode==="buy"){
+    title.textContent="Vahvista jokerin osto";
+    text.textContent=`Olet ostamassa jokerin “${joker.name}”. Vahvista osto painamalla OK.`;
+    summary.innerHTML=`
+      <div class="box"><b>${joker.name}</b><br>Jokeri</div>
+      <div class="box"><b>$${joker.cost}</b><br>Hinta</div>
+      <div class="box"><b>$${S.money}</b><br>Rahaa nyt</div>
+      <div class="box"><b>$${S.money-joker.cost}</b><br>Rahaa oston jälkeen</div>
+      <div class="box" style="grid-column:1/-1"><b>${jokerDesc(joker)}</b><br>Vaikutus</div>
+    `;
+    okBtn.textContent="OK – osta jokeri";
+    okBtn.className="btn-primary";
+    okBtn.disabled = S.money < joker.cost || S.jokers.length >= 5;
+  } else {
+    title.textContent="Vahvista jokerin myynti";
+    text.textContent=`Olet myymässä jokerin “${joker.name}”. Vahvista myynti painamalla OK.`;
+    summary.innerHTML=`
+      <div class="box"><b>${joker.name}</b><br>Jokeri</div>
+      <div class="box"><b>+$${sellValue}</b><br>Myyntiarvo</div>
+      <div class="box"><b>$${S.money}</b><br>Rahaa nyt</div>
+      <div class="box"><b>$${S.money+sellValue}</b><br>Rahaa myynnin jälkeen</div>
+      <div class="box" style="grid-column:1/-1"><b>${jokerDesc(joker)}</b><br>Poistuva vaikutus</div>
+    `;
+    okBtn.textContent="OK – myy jokeri";
+    okBtn.className="btn-danger";
+    okBtn.disabled = false;
+  }
+
+  if(typeof dlg.showModal === "function" && !dlg.open) dlg.showModal();
+}
+
+function cancelJokerTrade(){
+  pendingJokerTrade=null;
+  const dlg=document.getElementById("confirmJokerTradeDialog");
+  if(dlg&&dlg.open) dlg.close();
+}
+
+function confirmJokerTrade(){
+  if(!pendingJokerTrade) return;
+  const {mode, jokerId}=pendingJokerTrade;
+  const dlg=document.getElementById("confirmJokerTradeDialog");
+
+  if(mode==="buy"){
+    const item=S.shopItems.find(i=>i.id===jokerId && i.itemType==="joker");
+    if(!item){ cancelJokerTrade(); render("Jokeria ei enää löytynyt kaupasta."); return; }
+    if(S.money<item.cost){ cancelJokerTrade(); render("Raha ei riitä."); return; }
+    if(S.jokers.length>=5){ cancelJokerTrade(); render("Jokeripaikat täynnä (max 5)."); return; }
+    clearUndoDeckEdit();
+    S.money-=item.cost;
+    S.jokers.push(item);
+    for(const j of S.jokers){ if(typeof j.onJokerBought==="function") j.onJokerBought(); }
+    S.shopItems=S.shopItems.filter(i=>i.id!==item.id);
+    pendingJokerTrade=null;
+    if(dlg&&dlg.open) dlg.close();
+    saveState();
+    render("Ostit jokerin: "+item.name);
+  } else {
+    const idx=S.jokers.findIndex(j=>j.id===jokerId);
+    if(idx<0){ cancelJokerTrade(); return; }
+    const j=S.jokers[idx];
+    clearUndoDeckEdit();
+    const val=Math.ceil(j.cost/2);
+    S.money+=val;
+    S.jokers.splice(idx,1);
+    // Fire onJokerSold for jokers that react to selling (e.g. Nälkäinen Jokeri)
+    for(const j2 of S.jokers){ if(typeof j2.onJokerSold==="function") j2.onJokerSold(); }
+    pendingJokerTrade=null;
+    if(dlg&&dlg.open) dlg.close();
+    saveState();
+    render(`Myit ${j.name} → +$${val}`);
+  }
+  renderShop();
+  renderSide();
+  updateActionButtons();
+}
 
 function requireOneSelectedForDeckEdit(){
   if(S.animating || S.gameOver || !isShopActive()) { render("Deck editing on käytössä kauppavaiheessa."); return null; }
@@ -1709,8 +2059,28 @@ function confirmCopySelectedCardToDeck(){
   render(`Kopioitu pysyvästi: ${card.rank.id}${card.suit.sym}. Pakassa nyt ${S.masterDeck.length} korttia.`);
 }
 
+
+function jokerDesc(joker){
+  if(!joker) return "";
+  const stacks = joker._stacks || 0;
+  if(joker.id === "j_stamp") return `+1 mult aina kun voitat blindin. Nyt: +${stacks} mult.`;
+  if(joker.id === "j_collector") return `+3 chips per ostettu jokeri. Nyt: +${stacks} chips.`;
+  if(joker.id === "j_old_hand") return `+2 mult aina kun pelaat High Card tai Pair. Nyt: +${stacks} mult.`;
+  if(joker.id === "j_grand_duke") return `+4 mult per erikoiskäsi (Five of a Kind, Flush House tai Flush Five). Nyt: +${stacks} mult.`;
+  if(joker.id === "j_round_counter") return `+2 chips per pelattu käsi koko runissa. Nyt: +${stacks} chips.`;
+  if(joker.id === "j_old_dog") return `+1 mult aina kun discard sisältää ässän. Nyt: +${stacks} mult.`;
+  if(joker.id === "j_hungry") return `Kun myyt jokerin: +8 mult pysyvästi. Nyt: +${stacks} mult.`;
+  return joker.desc || "";
+}
+
+function itemDesc(item){
+  if(item && item.itemType === "joker") return jokerDesc(item);
+  return item?.desc || "";
+}
+
 // Card edit dialog state
 let cardEditState = null; // {idx, card, action, newSuit, newRank, newEnhanced, cost}
+let pendingJokerTrade = null; // {mode:"buy"|"sell", item?, jokerId?}
 
 const EDIT_COSTS = {suit:2, rank:2, enhanced_remove:1, enhanced_upgrade:3};
 
@@ -1850,7 +2220,7 @@ function refreshCardEditEnhBtns(){
 }
 
 function cardLabel(card){
-  return `${card.rank.id}${card.suit.sym}${card.enhanced?" ["+card.enhanced+"]":""}`;
+  return `${card.rank.id}${card.suit.sym}${card.enhanced?" ["+card.enhanced+"]":""}${card.seal?" "+sealIcon(card.seal):""}`;
 }
 
 function chooseCardEditAction(action){
@@ -2100,7 +2470,8 @@ function renderCards(){
     if(debuffed) cls+=" debuffed";
     div.className=cls;
     const enhBadge=card.enhanced?`<span style="position:absolute;bottom:3px;left:50%;transform:translateX(-50%);font-size:9px;opacity:.7">${{steel:"🔩",gold:"💰",bonus:"✨",mult:"×",glass:"🪟",lucky:"🍀"}[card.enhanced]||""}</span>`:"";
-    div.innerHTML=`<div class="corner">${card.rank.id}<br>${card.suit.sym}</div><div>${card.suit.sym}</div><div class="corner bot">${card.rank.id}<br>${card.suit.sym}</div>${enhBadge}`;
+    const sealBadge=card.seal?`<span class="seal-badge seal-${card.seal}" title="${sealName(card.seal)}"></span>`:"";
+    div.innerHTML=`<div class="corner">${card.rank.id}<br>${card.suit.sym}</div><div>${card.suit.sym}</div><div class="corner bot">${card.rank.id}<br>${card.suit.sym}</div>${enhBadge}${sealBadge}`;
     div.addEventListener("click",()=>toggleSelect(i,div,container));
     container.appendChild(div);
   });
@@ -2159,7 +2530,7 @@ function renderSide(){
     d.className="joker type-"+jt;
     const isFirst = idx===0;
     const isLast = idx===S.jokers.length-1;
-    d.innerHTML=`<span class="joker-order">#${idx+1}</span><span class="joker-icon">${icon}</span>${j.name}<small>${j.desc}</small><button class="sell-btn">myy $${Math.ceil(j.cost/2)}</button><div class="move-btns"><button class="move-btn" data-dir="-1"${isFirst?" disabled":""}>◀</button><button class="move-btn" data-dir="1"${isLast?" disabled":""}>▶</button></div>`;
+    d.innerHTML=`<span class="joker-order">#${idx+1}</span><span class="joker-icon">${icon}</span>${j.name}<small>${jokerDesc(j)}</small><button class="sell-btn">myy $${Math.ceil(j.cost/2)}</button><div class="move-btns"><button class="move-btn" data-dir="-1"${isFirst?" disabled":""}>◀</button><button class="move-btn" data-dir="1"${isLast?" disabled":""}>▶</button></div>`;
     d.querySelector(".sell-btn").addEventListener("click",()=>sellJoker(j.id));
     d.querySelectorAll(".move-btn").forEach(btn=>{
       btn.addEventListener("click",()=>moveJoker(j.id, parseInt(btn.dataset.dir)));
@@ -2201,7 +2572,7 @@ function renderShop(){
     d.innerHTML=`
       <div class="item-type ${item.itemType}">${typeLabel}</div>
       <div class="item-name">${item.name}</div>
-      <div class="item-desc">${item.desc}</div>
+      <div class="item-desc">${itemDesc(item)}</div>
       <button class="btn-${item.itemType==="joker"?"primary":item.itemType==="planet"?"planet":"secondary"}" 
         ${canBuy?"":"disabled"} style="margin-top:4px;font-size:12px;padding:6px 10px">
         Osta $${item.cost}
@@ -2252,6 +2623,11 @@ function getCardTooltip(card){
   if(card.enhanced){
     parts.push(`${enhancedLabel(card.enhanced)} ${enhancementName(card.enhanced)}`);
     parts.push(`<span class="muted">${enhancementEffect(card.enhanced)}</span>`);
+  }
+
+  if(card.seal){
+    parts.push(`${sealIcon(card.seal)} ${sealName(card.seal)}`);
+    parts.push(`<span class="muted">${sealEffect(card.seal)}</span>`);
   }
 
   const dup = duplicateCount(card);
@@ -2306,12 +2682,14 @@ function renderDeckViewer(){
   const ranks = {};
   const exact = {};
   const enh = {steel:0,gold:0,bonus:0,mult:0,glass:0,lucky:0};
+  const seals = {red:0,blue:0,purple:0,gold:0};
   for(const c of deck){
     suits[c.suit.id] = (suits[c.suit.id]||0)+1;
     ranks[c.rank.id] = (ranks[c.rank.id]||0)+1;
     const exactKey = c.rank.id + c.suit.id;
     exact[exactKey] = (exact[exactKey]||0)+1;
     if(c.enhanced) enh[c.enhanced]=(enh[c.enhanced]||0)+1;
+    if(c.seal) seals[c.seal]=(seals[c.seal]||0)+1;
   }
 
   const suitText = SUITS.map(s=>`${s.sym} ${suits[s.id]||0}`).join(" · ");
@@ -2327,6 +2705,7 @@ function renderDeckViewer(){
     .map(([k,n])=>`${k.replace("S","♠").replace("H","♥").replace("D","♦").replace("C","♣")}×${n}`)
     .join(" · ");
   const enhText = `🔩 ${enh.steel||0} · 💰 ${enh.gold||0} · ✨ ${enh.bonus||0} · × ${enh.mult||0} · 🪟 ${enh.glass||0} · 🍀 ${enh.lucky||0}`;
+  const sealText = `🔴 ${seals.red||0} · 🔵 ${seals.blue||0} · 🟣 ${seals.purple||0} · 🟡 ${seals.gold||0}`;
 
   summary.innerHTML = `
     <div class="box"><b>${deck.length}</b><br>Korttia pakassa</div>
@@ -2334,7 +2713,7 @@ function renderDeckViewer(){
     <div class="box"><b>${topRanks || "—"}</b><br>Yleisimmät rankit</div>
     <div class="box"><b>${exactDupes || "—"}</b><br>Kopioidut kortit</div>
     <div class="box"><b>${enhText}</b><br>Modatut kortit</div>
-    <div class="box"><b>${Object.values(exact).filter(n=>n>1).length}</b><br>Duplikaattityyppejä</div>
+    <div class="box"><b>${sealText}</b><br>Sealit</div>
   `;
 
   list.innerHTML = "";
@@ -2342,9 +2721,9 @@ function renderDeckViewer(){
     const d=document.createElement("div");
     const exactKey = c.rank.id + c.suit.id;
     const dupeCount = exact[exactKey] || 1;
-    d.className="deck-card" + (dupeCount>1 ? " duplicate" : "") + (c.enhanced ? " modified" : "");
+    d.className="deck-card" + (dupeCount>1 ? " duplicate" : "") + ((c.enhanced||c.seal) ? " modified" : "");
     const color = c.suit.color === "red" ? "red" : "black";
-    d.innerHTML = `<span class="${color}">${c.rank.id}${c.suit.sym}</span><small>${enhancedLabel(c.enhanced)}</small>${dupeCount>1?`<span class="dupe-count">×${dupeCount}</span>`:""}`;
+    d.innerHTML = `<span class="${color}">${c.rank.id}${c.suit.sym}</span><small>${enhancedLabel(c.enhanced)}${c.seal?" "+sealIcon(c.seal):""}</small>${dupeCount>1?`<span class="dupe-count">×${dupeCount}</span>`:""}`;
     d.addEventListener("mousemove", (e)=>showTooltip(getCardTooltip(c), e.clientX, e.clientY));
     d.addEventListener("mouseleave", hideTooltip);
     d.addEventListener("touchstart", (e)=>{
@@ -2456,6 +2835,8 @@ function saveState(){
       jokerStacks:S.jokers.map(j=>j._stacks||0),
       discardsUsed:S._discardsUsed||0,
       handsPlayed:S._handsPlayed||0,
+      lastHandType:S._lastHandType||null,
+      extraHandsNextBlind:S.extraHandsNextBlind||0,
       handLevels:S.handLevels, bossEffectId:S.bossEffect?.id||null,
       hand:S.hand, deck:S.deck, discard:S.discard||[], masterDeck:S.masterDeck,
       deckHistory:(S.deckHistory||[]).map(snap=>({
@@ -2501,6 +2882,8 @@ function loadState(){
       }).filter(Boolean),
       _discardsUsed:sv.discardsUsed||0,
       _handsPlayed:sv.handsPlayed||0,
+      _lastHandType:sv.lastHandType||null,
+      extraHandsNextBlind:sv.extraHandsNextBlind||0,
       shopItems:(sv.shopItemIds||[]).map(id=>{
         const j=ALL_JOKERS.find(x=>x.id===id);
         if(j) return {...j,itemType:"joker"};
@@ -2545,6 +2928,8 @@ document.getElementById("closeBlindWin").addEventListener("click",()=>document.g
 document.getElementById("continueEndlessBtn").addEventListener("click",continueEndless);
 document.getElementById("cancelCardEdit").addEventListener("click",()=>{cardEditState=null;hideTooltip();document.getElementById("cardEditDialog").close();});
 document.getElementById("confirmCardEdit").addEventListener("click",confirmCardEdit);
+document.getElementById("cancelJokerTrade").addEventListener("click",cancelJokerTrade);
+document.getElementById("okJokerTrade").addEventListener("click",confirmJokerTrade);
 
 // Expose for inline onclick
 window.newGame=newGame;
